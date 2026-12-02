@@ -1,4 +1,4 @@
-﻿# Implementation Plan: Simplified Log Finder
+# Implementation Plan: Simplified Log Finder
 
 AI-DLC Inception, Stage 5 (Plan). Status: **Approved 2026-11-26 (audit A-136)** (generated 2026-11-26 from `_decisions-tasks.md`, all 13 decisions answered; audit A-121 to A-135).
 
@@ -172,7 +172,7 @@ TD-13 = 3: owners are accepted as proposed; due dates are decided later at task 
 
 | Item | Gates | Owner | Due date |
 |---|---|---|---|
-| H-04 stack confirmation | Wave 1 (U1) | Developers | Set at task execution |
+| H-04 stack confirmation | Wave 1 (U1) | Developers | Done: confirmed (A-150) |
 | V-01 Loki access path (§6 checklist) | Wave 2 (U2) | DevOps (Hadi Septian) | Set at task execution |
 | Read-only Loki access approval for BCAS UAT | Wave 2 (U2) | Yosia Alvin and DevOps | Set at task execution |
 | V-10 masked raw-log sample | Wave 3 (U3 parser) | DevOps or a Developer | Set at task execution |

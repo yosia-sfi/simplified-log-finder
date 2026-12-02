@@ -1,4 +1,4 @@
-﻿# AI-DLC Workflow State
+# AI-DLC Workflow State
 
 ## Project Info
 - **Project Type**: Greenfield
@@ -6,7 +6,7 @@
 - **Spec Placement**: `.kiro/specs/simplified-log-finder/` (config exists; requirements-first, feature)
 - **Existing Stack**: Not applicable (greenfield). Existing log sources the finder will read: self-hosted Grafana / Loki, a database (engine TBD), Kubernetes pod logs. Environments UAT and RC only.
 - **Target Architecture**: `design.md` drafted 2026-11-26: Go modular monolith + separate inference VM, PostgreSQL, Docker Compose on the internal server, REST/JSON + OpenAPI + Pact. Decided in Stage 2: hybrid thin layer over existing sources, input/output-agnostic, approach decided per source (G-01); hosted on an internal Soluix server/VM on the UAT/RC network (H-01); internal/local LLM producing structured filters only (L-01, L-03); deterministic simplified view (L-04); local accounts (H-03).
-- **Tech Stack (H-04, to confirm with Developers)**: Backend Go + Echo. Frontend TypeScript, React, Vite, TanStack Router, TanStack Query, TanStack Virtual, Tailwind, shadcn/ui, lucide-react. Contract testing with PactFlow in backend, frontend and CI/CD.
+- **Tech Stack (H-04, confirmed by Developers, A-150)**: Backend Go + Echo. Frontend TypeScript, React, Vite, TanStack Router, TanStack Query, TanStack Virtual, Tailwind, shadcn/ui, lucide-react. Contract testing with PactFlow in backend, frontend and CI/CD.
 - **Active Spec**: simplified-log-finder
 - **Deck**: template `Simplified_Log_Finder_Inception_Update_Nov_2026.pptx` (unchanged); working deck `Simplified_Log_Finder_Inception_Update_Nov_2026_filled_v3.pptx` (edited by the user; tech stack slide added 2026-11-26, A-142); inputs in `aidlc-docs/inception/deck-update-inputs.md`
 - **Session handoff**: `aidlc-docs/session-handoff.md` (verbatim prompts/responses and "Resume here"; commit and push before switching laptops)
@@ -73,3 +73,8 @@
 
 ### Rule (2026-11-26, A-149): side quests
 - Files in `output-docs/` (Construction progress draft deck, UI mockup and flows, earlier decks) are side quests. They do not change the AI-DLC specs, decisions, gates or tasks. Resume Construction from `tasks.md` and `design.md` only.
+
+### Update (A-150): H-04 closed
+- The Developers confirmed the stack. Construction still NOT started (user instruction). Wave 1 (U1) can start once the items in N-031 are settled (D5-02 controls, CI system, proxy product, server and CA, outbound rules, PactFlow token, run method).
+
+### Update (A-151): H-04 confirmed by William Tanardi, 12:35 PM on the day reported; spec wording updated. Construction not started. A message with the Wave 1 open items is drafted for the Developers (N-032); wait for their replies, then log them.

@@ -598,7 +598,7 @@ These are roles inside the Finder, not project-team roles [§3 Stage 3]. A perso
 
 | ID | Constraint | Source | Status |
 |---|---|---|---|
-| SC-1 | Backend Go + Echo; frontend TypeScript, React, Vite, TanStack Router, TanStack Query, TanStack Virtual, Tailwind, shadcn/ui, lucide-react; PactFlow contract testing in backend, frontend and CI/CD | H-04 (A-040) | **To confirm with Developers**, including any other libraries |
+| SC-1 | Backend Go + Echo; frontend TypeScript, React, Vite, TanStack Router, TanStack Query, TanStack Virtual, Tailwind, shadcn/ui, lucide-react; PactFlow contract testing in backend, frontend and CI/CD | H-04 (A-040) | **Confirmed by Developers** (William Tanardi, A-150, A-151) for the stack listed; any other libraries are not covered by the confirmation |
 | SC-2 | Single repository with separate top-level directories per part (for example backend, frontend), so it can be split later | R-01 (A-041) | Decided |
 | SC-3 | Approach per Source decided in its own session (input/output-agnostic engine) | G-01 (A-042) | Decided |
 | SC-4 | Loki access path: working assumption "direct, without authentication, network-restricted" (A2 unverified); the Loki spike verifies it with the §6 checklist; Stage 4 decides whether an authenticating proxy is needed (RK-002) | G-04, C-08 (A-081) | Open |

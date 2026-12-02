@@ -1,4 +1,4 @@
-﻿# Decisions: Tasks / Plan (Stage 5)
+# Decisions: Tasks / Plan (Stage 5)
 
 > **Instructions:** Review each decision point below. AI recommendations are provided for guidance. Fill in your decisions in the "Answer" sections, then confirm when ready to proceed.
 
@@ -254,7 +254,7 @@ flowchart LR
 
 | Item | Gates | Proposed owner | Due date |
 |---|---|---|---|
-| H-04 stack confirmation | U1 start | Developers | ___ |
+| H-04 stack confirmation | U1 start | Developers | Done: confirmed (A-150) |
 | V-01 Loki access path (§6 checklist) | U2 | DevOps Hadi Septian | ___ |
 | Read-only Loki access approval for BCAS UAT | U2 | Yosia Alvin + DevOps | ___ |
 | V-10 masked raw-log sample | U3 parser | DevOps or a Developer | ___ |

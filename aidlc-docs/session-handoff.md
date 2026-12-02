@@ -774,3 +774,31 @@ please take note, the slide deck generation and the flow / mockup generation sho
 ```text
 Noted and recorded as A-149 (audit, aidlc-state.md, this handoff). Everything in output-docs is a side quest: it does not change requirements.md, design.md, tasks.md, any decision file, gates or task status, and it is not evidence that a decision was made. If a side-quest file suggests a spec change, I will ask you first. Construction will resume from tasks.md and design.md as approved at the gate.
 ```
+
+### Turn 30: user prompt
+
+```text
+the developers confirmed the above stack. Don't start first for now, but please log all the answers and recheck again what needs to be done for starting the construction phase?
+```
+
+### Turn 30: Kiro response
+
+```text
+Logged as A-150: the Developers confirmed the stack as proposed (Go + Echo; TypeScript, React, Vite, TanStack Router/Query/Virtual, Tailwind, shadcn/ui, lucide-react; PactFlow). Updated H-04 in the gate document, tasks.md Open Decisions, _decisions-tasks.md TD-13 and aidlc-state.md. Requirements and design wording left as approved. Construction not started. Wave 1 still needs (N-031): D5-02 controls with DevOps, CI system and proxy product chosen, internal server and CA, outbound rules, PactFlow token, and how Construction is run.
+```
+
+### Turn 31: user prompt
+
+```text
+H-04 confirmed today at 12.35 PM, by William Tanardi.
+
+yes please edit the lines.
+
+please draft a clear message for the open items needed for Wave 1 (U1) to start that i can send to developers.
+```
+
+### Turn 31: Kiro response
+
+```text
+Logged A-151 (William Tanardi, 12:35 PM). Edited the "to confirm" wording in requirements.md SC-1 and in design.md (components line, risk row, self-check row, plus change-log row 1.0a). Drafted the Wave 1 open-items message for the Developers (items: leads, repo and CI system, PactFlow token, D5-02 deploy controls, internal server, reverse proxy and internal CA, container registry, outbound rules). Construction not started.
+```

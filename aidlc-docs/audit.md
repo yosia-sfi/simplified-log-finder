@@ -656,3 +656,25 @@ N-012 closed: requirements.md status line updated to Approved 2026-11-25.
 |---|---|---|---|---|---|
 | A-149 | 2026-11-26 | Standing rule: everything in `output-docs/` (decks, UI mockup and flows, and similar) is a side quest. It is not an AI-DLC input. It must not change requirements.md, design.md, tasks.md, any _decisions-*.md, decision IDs, wave order, gates or task status, and must not be used as evidence that a decision was made. If a side quest suggests a change to the spec, raise it as a question to the user; only an explicit user decision logged in the main flow can change the spec. Construction resumes from tasks.md and design.md as approved (A-144), not from the side-quest files | User | User | Decided |
 
+
+## Entry: H-04 stack confirmed by the Developers (user report, after the 2026-11-26 checkpoint)
+
+**User Input**: "the developers confirmed the above stack. Don't start first for now, but please log all the answers and recheck again what needs to be done for starting the construction phase?"
+**AI Response**: Logged the confirmation (A-150), updated the H-04 status in the gate document, tasks.md (Open Decisions), _decisions-tasks.md (TD-13) and aidlc-state.md. Did not start Construction. Rechecked the Wave 1 prerequisites (N-031).
+
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-150 | date not stated by the user (after 2026-11-26) | H-04 closed: the Developers confirmed the stack as proposed in A-040 and SC-1 without changes. Backend: Go with Echo. Frontend: TypeScript, React, Vite, TanStack Router, TanStack Query, TanStack Virtual, Tailwind, shadcn/ui, lucide-react. Contract testing: PactFlow in backend, frontend and CI/CD. Names of the confirming Developers and the date were not given | User report | Developers (reported by the user) | Decided |
+| N-031 | same | Wave 1 start check. H-04 no longer blocks. Still to settle for Wave 1: (1) D5-02 controls with DevOps (protected main, deploy credential, runner with a route to the internal server, pause switch); (2) CI system and reverse-proxy product, still open per the deck stack slide; (3) the internal server and internal CA for TLS; (4) outbound rules from the server to each Loki, database and the inference VM (requested in B.2); (5) a PactFlow account and token for CI (inferred, not recorded in the spec); (6) how Construction is run (workers, review). Wave 2 gates (V-01, Loki read-only access approval for BCAS UAT, V-07) are not needed to start Wave 1. requirements.md SC-1 and design.md H-04 wording ("to confirm") are left as approved; this entry supersedes it | tasks.md, design.md, deck stack slide | AI | Open |
+
+
+## Entry: H-04 confirmation details and spec wording update
+
+**User Input**: "H-04 confirmed today at 12.35 PM, by William Tanardi. yes please edit the lines. please draft a clear message for the open items needed for Wave 1 (U1) to start that i can send to developers."
+**AI Response**: Recorded who and when; edited the "to confirm" wording in requirements.md (SC-1) and design.md (four places, plus a change-log row). Drafted the Wave 1 open-items message (in chat). Construction not started.
+
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-151 | "today" per the user, 12:35 PM (calendar date and time zone not stated; assumed WIB) | Completes A-150: H-04 was confirmed by William Tanardi (Developers). Wording-only edits: requirements.md SC-1; design.md line "still to confirm" (Components section), risk row, self-check row, change-log row 1.0a. No design or requirement meaning changed; "other libraries" are explicitly not covered by the confirmation | User | User | Done |
+| N-032 | same | A message listing the Wave 1 open items was drafted for the Developers (items: repo and CI system, PactFlow token, deploy controls D5-02, internal server, reverse proxy and internal CA, container registry, outbound network rules, lead names). Replies are to be logged as new audit entries. Registry and repository hosting are my inference, not in the spec | AI | Open |
+

@@ -1,4 +1,4 @@
-﻿# Human Review Gate: Simplified Log Finder Inception Package
+# Human Review Gate: Simplified Log Finder Inception Package
 
 AI-DLC Inception, Human Review Gate (brief §3 "Human Review Gate", §1.7). Status: **Approved 2026-11-26 (audit A-144)** (prepared 2026-11-26, after Stage 5 approval, audit A-136). Approved without changes: Inception is closed and Construction may start (Wave 1 needs the stack confirmed with the Developers, H-04).
 
@@ -53,14 +53,14 @@ These were approved as explicit assumptions (DD-01). The Loki spike (Wave 2, tas
 | V-09 | FE/Mobile developers' Grafana access today | Unknown (no design impact) | PM, BA | Any time |
 | V-10 | Masked raw-log text sample | Screenshot only | DevOps or a Developer | Before Wave 3 |
 | V-11 | Grafana MCP / Assistant availability | Not used in the MVP | System Architect, DevOps | Optional |
-| H-04 | Tech stack | Go + Echo; React + Vite stack; PactFlow (to confirm with Developers) | Developers | Before Wave 1 |
+| H-04 | Tech stack | Go + Echo; React + Vite stack; PactFlow (confirmed by Developers, A-150) | Developers | Before Wave 1: done |
 | A3, A4 | One Loki per project; no DB read-replica | Confirmed by the team (G-05, D-02) | — | Done |
 
 ## 5. Open blockers for Construction (gates in `tasks.md`)
 
 | Item | Gates | Owner | Due date |
 |---|---|---|---|
-| H-04 stack confirmation | Wave 1 (U1) | Developers | Deferred to task execution (TD-13) |
+| H-04 stack confirmation | Wave 1 (U1) | Developers | Done: confirmed (A-150) |
 | V-01 Loki access path | Wave 2 (U2) | DevOps (Hadi Septian) | Deferred |
 | Read-only Loki access approval for BCAS UAT | Wave 2 (U2) | Yosia Alvin and DevOps | Deferred |
 | V-07 Loki retention | Wave 2 (U2) | DevOps | Deferred |

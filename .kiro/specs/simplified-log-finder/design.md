@@ -1,4 +1,4 @@
-﻿# Design Document
+# Design Document
 
 ## Overview
 
@@ -130,7 +130,7 @@ Packages depend on interfaces, not on each other's internals, so the repository 
 /fixtures     masked log fixtures (from V-10), NL test set built from RQ-01..RQ-24 (placeholders only)
 ```
 
-The stack in SC-1 (Go + Echo; TypeScript, React, Vite, TanStack Router/Query/Virtual, Tailwind, shadcn/ui, lucide-react; PactFlow) is used as decided, **still to confirm with Developers** (H-04).
+The stack in SC-1 (Go + Echo; TypeScript, React, Vite, TanStack Router/Query/Virtual, Tailwind, shadcn/ui, lucide-react; PactFlow) is used as decided and **confirmed by Developers** (H-04; William Tanardi; A-150, A-151).
 
 ## Components and Interfaces
 
@@ -611,7 +611,7 @@ Additional checks: a log-hygiene test that runs a search and asserts no filter v
 | Per-Project rules registry complexity | Misconfigured rules | Fixed step types, validation and property P-c before activation, Developer review, audit |
 | Unmask grants widely given (C-05) | More unmasked exposure | Off by default, scoped per user/Project/Environment, every use audited, masking back on per search |
 | Inference VM not available or undersized | NL search unavailable | DD-09 graceful fallback; sizing after evaluation |
-| Stack not yet confirmed by Developers (H-04) | Rework | Confirm before U1 starts (Stage 5) |
+| Stack confirmed by Developers (H-04, A-150, A-151); closed | Rework | Closed before U1 start |
 
 ## Open Items and AI Proposals to Confirm at Stage 4 Review
 
@@ -663,6 +663,7 @@ Additional checks: a log-hygiene test that runs a search and asserts no filter v
 |---|---|---|---|
 | 0.1 | 2026-11-26 | First draft from `_decisions-design.md` (DD-01..DD-26); V-01..V-11 as explicit assumptions | A-108..A-115 |
 | 1.0 | 2026-11-26 | Approved by the user; review items D4-01..D4-07 accepted as written (D4-08 stays open as parameters) | A-116, A-117 |
+| 1.0a | day of A-151 | Wording only: H-04 stack confirmed by the Developers (no design change) | A-150, A-151 |
 
 ## Stage 4 Self-check (brief §0.2)
 
@@ -670,7 +671,7 @@ Additional checks: a log-hygiene test that runs a search and asserts no filter v
 |---|---|---|---|
 | 1 | Every acceptance criterion is testable | Pass | Requirements unchanged; each maps to a test tier or property (Testing Strategy, Correctness Properties, Error Handling table) |
 | 2 | Every rule traces to a source | Pass | Decision Log maps every DD; component and security tables cite requirement and Stage 2 IDs; new AI proposals listed separately (D4-01..D4-08) |
-| 3 | Design respects stack, security and scope limits | Pass | SC-1 stack (to confirm, H-04); internal hosting only; no production; no free-form queries; masking server-side; LLM gets no log content |
+| 3 | Design respects stack, security and scope limits | Pass | SC-1 stack (confirmed, H-04, A-151); internal hosting only; no production; no free-form queries; masking server-side; LLM gets no log content |
 | 4 | Reuses existing systems, roles and data | Pass | Loki HTTP API and existing DB reused read-only; Grafana, k9s unchanged; Kubernetes via existing Loki shipping |
 | 5 | Evidence of the check is shown | Pass | This table; Decision Log; Assumptions table |
 | 6 | Open questions flagged, not silently decided | Pass | V-01..V-11 as assumptions; D4-01..D4-08 for review; all numbers labelled as proposals |
