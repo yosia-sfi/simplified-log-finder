@@ -1,0 +1,10 @@
+**/node_modules
+frontend/dist
+frontend/pacts
+deploy/finder.env
+.git
+aidlc-docs
+output-docs
+reference-docs
+tmp_*
+t*.txt

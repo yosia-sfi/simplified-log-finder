@@ -1,0 +1,77 @@
+name: CI
+
+# Laptop dev/test phase (tasks.md v1.1): CI builds and tests. It does not deploy.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Format check
+        run: test -z "$(gofmt -l .)"
+      - name: Vet
+        run: go vet ./...
+      - name: Unit and property tests
+        run: go test -race -count=1 ./...
+      - name: Build image
+        working-directory: .
+        run: docker build -f backend/Dockerfile -t finder:ci .
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Pact consumer tests
+        run: npm run test:pact
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pacts
+          path: frontend/pacts/*.json
+
+  pact-publish:
+    # Runs only on main and only when the PactFlow secrets exist (Yosia Alvin's workspace for now, A-154).
+    needs: [frontend]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      PACT_BROKER_BASE_URL: ${{ secrets.PACT_BROKER_BASE_URL }}
+      PACT_BROKER_TOKEN: ${{ secrets.PACT_BROKER_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: pacts
+          path: pacts
+      - name: Publish pacts
+        if: env.PACT_BROKER_BASE_URL != ''
+        uses: docker://pactfoundation/pact-cli:latest
+        with:
+          args: publish pacts --consumer-app-version ${{ github.sha }} --branch main
+      - name: Skipped
+        if: env.PACT_BROKER_BASE_URL == ''
+        run: echo "PactFlow secrets not set. Pacts were not published."

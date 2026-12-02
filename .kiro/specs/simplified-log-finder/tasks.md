@@ -62,6 +62,23 @@ A unit is done when all of these hold:
 7. The unit owner and QA have reviewed the result.
 8. `design.md` is amended through a versioned change entry if a verification changed an assumption.
 
+## Construction Phase 1 Scope: Laptop Dev and Test (v1.1, A-156; user decision)
+
+For the dev and test phase, the Finder runs on developer and tester laptops only (about 10 laptops, operating systems vary). The user decided to start Construction on this basis; server details are verified again after testing is done. This addendum overrides the items below for this phase only. Everything else in this plan is unchanged.
+
+| Item | Approved text | Applies in this phase |
+|---|---|---|
+| Definition of Done item 4 | Deployed to the internal server and smoke-tested | Started with `docker compose up` on a laptop and smoke-tested; the smoke test is a documented script |
+| U1 deploy criterion | A merge to main is built, tested and deployed to the internal server | A merge to main is built and tested by GitHub Actions; no deploy |
+| TD-11, D5-02 | Automatic deploy on main with controls | Deferred. CI does not deploy |
+| TD-09 | Deploy to the internal server at the end of each unit | Deferred |
+| Task B.2 | Compose with reverse proxy and TLS; deploy to the internal server; DevOps outbound request | Compose with finder and PostgreSQL only, no proxy and no TLS; runbooks for local use; CI build, test, Pact publish and can-i-deploy; no deploy and no DevOps request now |
+| DD-21 | Internal server, proxy, TLS | Deferred |
+
+**Must be settled before the pilot-start gate:** internal server, reverse proxy, TLS, container registry (B6), D5-02 deploy controls (B7), outbound network rules (B8, checked at Wave 2 with a specific question), and a plan for the inference model (Wave 5, specific question later). Pilot users cannot reach a laptop.
+
+Settled for this phase: CI is GitHub Actions on `https://github.com/yosia-sfi/simplified-log-finder.git`; PactFlow uses Yosia Alvin's workspace for now (token only in GitHub secrets and local environment); laptops reach BCAS UAT Loki directly (no VPN, to be confirmed at Wave 2).
+
 ## Tasks
 
 ### Wave 1: U1 Foundation and access (starts after H-04 stack confirmation)

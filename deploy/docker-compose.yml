@@ -1,0 +1,46 @@
+﻿# Local laptop stack for the dev and test phase (tasks.md v1.1, A-156).
+# No reverse proxy and no TLS. Start: docker compose --env-file finder.env up --build
+name: simplified-log-finder
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-finder}
+      POSTGRES_USER: ${POSTGRES_USER:-finder}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in finder.env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in finder.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-finder} -d ${POSTGRES_DB:-finder}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"   # localhost only, for local tests
+
+  finder:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # run time: limited role (INSERT and SELECT only on audit_event)
+      FINDER_DATABASE_URL: postgres://finder_app:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-finder}?sslmode=disable
+      # migrations and `audit verify`: owner role
+      FINDER_MIGRATE_DATABASE_URL: postgres://${POSTGRES_USER:-finder}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-finder}?sslmode=disable
+      # No TLS in the laptop phase, so the session cookie cannot be Secure. Set true behind TLS.
+      FINDER_COOKIE_SECURE: ${FINDER_COOKIE_SECURE:-false}
+      FINDER_ARGON_MEMORY_KIB: ${FINDER_ARGON_MEMORY_KIB:-19456}
+      FINDER_BOOTSTRAP_ADMIN_USER: ${FINDER_BOOTSTRAP_ADMIN_USER:-}
+      FINDER_BOOTSTRAP_ADMIN_PASSWORD: ${FINDER_BOOTSTRAP_ADMIN_PASSWORD:-}
+      FINDER_ADDR: ":8080"
+    ports:
+      - "127.0.0.1:${FINDER_PORT:-8090}:8080"      # localhost only: no proxy and no TLS in this phase
+
+volumes:
+  pgdata:

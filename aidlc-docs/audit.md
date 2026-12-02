@@ -678,3 +678,44 @@ N-012 closed: requirements.md status line updated to Approved 2026-11-25.
 | A-151 | "today" per the user, 12:35 PM (calendar date and time zone not stated; assumed WIB) | Completes A-150: H-04 was confirmed by William Tanardi (Developers). Wording-only edits: requirements.md SC-1; design.md line "still to confirm" (Components section), risk row, self-check row, change-log row 1.0a. No design or requirement meaning changed; "other libraries" are explicitly not covered by the confirmation | User | User | Done |
 | N-032 | same | A message listing the Wave 1 open items was drafted for the Developers (items: repo and CI system, PactFlow token, deploy controls D5-02, internal server, reverse proxy and internal CA, container registry, outbound network rules, lead names). Replies are to be logged as new audit entries. Registry and repository hosting are my inference, not in the spec | AI | Open |
 
+
+## Entry: Developers' answers to the Wave 1 open items (A1-A3, B4-B5)
+
+**User Input**: "A. 1. Lead BE: Albert Rafer, Lead FE: Michael Christian 2. Repository & CI System: we will use this repo (Yosia's repo) 3. PactFlow Account: currently we don't have specific account setup first, but we will use Yosia Alvin's account / workspace for now (if possible, use the existing github). B. 4. Internal server: for MVP, let's do in local laptop first until fine-tuned. for setup, please give detailed step-by-step guide for setup in each laptop. 5. No need for now, since still plan for local run first."
+**AI Response**: Logged the answers. Created `aidlc-docs/construction/local-setup-guide.md`. Flagged that "local laptop first" differs from the approved deployment design and listed what needs the user's decision (N-033). Did not change the spec. Construction not started.
+
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-152 | same day (date not stated) | Leads for U1: Backend lead Albert Rafer; Frontend lead Michael Christian | Developers via the user | Developers | Decided |
+| A-153 | same | Repository: the existing repository of Yosia Alvin (this repo, on GitHub). CI system: the user said "if possible use the existing GitHub"; GitHub Actions on that repository is my inference, to confirm | Developers via the user | Developers | Decided; CI product to confirm |
+| A-154 | same | PactFlow: no dedicated account yet; use Yosia Alvin's account and workspace for now. Risk: dependency on one person's account; the token must live only in GitHub secrets and local environment, never in the repository; move to a team workspace later | Developers via the user | Developers | Decided (interim) |
+| A-155 | same | MVP runs on local laptops first, until fine-tuned. No reverse proxy and no TLS for now. A step-by-step setup guide per laptop was requested | Developers via the user | Developers | Decided; spec impact open (N-033) |
+| N-033 | same | A-155 differs from the approved plan: DD-21 (internal server with Docker Compose, reverse proxy, TLS), TD-11 (automatic deploy on main), D5-02 (deploy controls), Definition of Done item 4 ("deployed to the internal server and smoke-tested"), U1 acceptance ("a merge to main is deployed to the internal server"), task B.2. The spec is NOT changed. Proposed reading for the user to confirm: for now Compose runs on laptops; CI builds and tests but does not deploy; DoD item 4 and the U1 deploy criterion are met by a documented local `docker compose up` plus smoke test; the internal server, proxy, TLS and auto-deploy are deferred and must be in place before the pilot-start gate (pilot users cannot reach a laptop). Also open: laptops need a route to the BCAS UAT Loki for Wave 2 (VPN or office network) and the local setup of the inference model in Wave 5 | design.md, tasks.md | AI | Open: needs user decision |
+| N-034 | same | Not answered: B6 container registry, B7 D5-02 deploy controls, B8 outbound network rules. B6 and B7 are not needed while nothing is deployed to a server; B8 is needed by Wave 2 for laptop access to Loki. Guide created: `aidlc-docs/construction/local-setup-guide.md` (Windows only; project commands pending Wave 1 tasks) | | AI | Open |
+
+
+## Entry: Construction start for the laptop dev/test phase
+
+**User Input**: "running on laptops only for dev and testing phase. construction can begin for this phase first. at the end, if the testing is done can verify again for the server information. but for now, can start construction. 1. CI GitHub Actions? Yes 2. Repo URL: https://github.com/yosia-sfi/simplified-log-finder.git 3. Laptop OS may vary. 4. 10 laptops will reach UAT Loki, should be no need VPN 5. please verify later with specific question (not code) 6. please verify on Wave 2 with specific question (not code)."
+**AI Response**: Treated as the decision on N-033 (proposed reading). Added the v1.1 addendum to tasks.md and change row 1.0b to design.md. Started Construction, Wave 1.
+
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-156 | same day | N-033 decided: laptops only for the dev/test phase; DoD item 4, U1 deploy criterion, TD-09, TD-11, D5-02, B.2 and DD-21 amended for this phase only (tasks.md v1.1, design.md 1.0b). Server information re-verified after testing | User | User | Decided |
+| A-157 | same day | CI = GitHub Actions; repo https://github.com/yosia-sfi/simplified-log-finder.git; laptop OS varies (Windows, macOS, Linux possible: scripts must not be Windows-only); about 10 laptops reach BCAS UAT Loki directly, no VPN (confirm in Wave 2) | User | User | Decided |
+| A-158 | same day | Inference model plan (Wave 5), B6 registry, B7 deploy controls, B8 outbound rules: to be asked later with specific questions, B8 at Wave 2 | User | User | Deferred |
+| A-159 | same day | Construction Wave 1 (U1) started. Backend and frontend built by the AI in this session; Pact against PactFlow needs the token (not in repo) | User ("can start construction") | User | In progress |
+
+## Entry: Construction Wave 1 (U1), first build iteration
+
+**User Input**: "User wants you to keep iterating. Please continue."
+**AI Response**: Built Group A (A.1, A.2) in `/backend`, Group B (B.1, B.2 partial) in `/frontend`, `/deploy`, `.github/workflows/ci.yml`. Verified: `go vet` and `go test ./...` green; Compose stack (PostgreSQL 16 + finder) up on a laptop; `deploy/smoke.ps1 -Tamper` passes (sign-in, deny-by-default, grant, disable ends session, audit rows, hash-chain OK, tamper detected at the first broken row and restored).
+
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-160 | 2026-12-02 | A.1 built: Go module `github.com/yosia-sfi/simplified-log-finder/backend`; Echo router; `/healthz`, `/readyz`, `/metrics`; slog JSON logger that redacts sensitive keys; versioned config service (Put/Review, previous value in audit; parser rules inactive until Developer review); `Connector` interface; all ER tables in migration 0001; OpenAPI skeleton | tasks A.1 | AI (within approved design) | Done; Source_Binding API not yet |
+| A-161 | 2026-12-02 | A.2 built: argon2id passwords; server-side sessions with idle timeout 30 min and disable-ends-session; CSRF; single `Authorize` (default deny, grants read per request); append-only `audit_event` with hash chain, advisory lock, DB trigger and restricted `finder_app` role; `finder audit verify`; account, grant and audit endpoints. Test-first cases pass | tasks A.2 | AI | Done; Pact provider verification not yet |
+| A-162 | 2026-12-02 | Added CLI helpers not named in the design, needed to start a local instance: `finder project add`, `finder role add`, first-admin bootstrap from env. Proposal: keep for the laptop phase; review before pilot | AI proposal | AI | To confirm (N-035) |
+| A-163 | 2026-12-02 | Local ports: finder on 127.0.0.1:8090 (8080 is used by another app on this laptop); cookie `Secure` off in the laptop phase (no TLS), on by default in code | AI | AI | Done |
+| A-164 | 2026-12-02 | Hash canonicalization: audit hash uses key-sorted compact JSON so it survives PostgreSQL jsonb re-ordering (found by design check, covered by a test) | AI | AI | Done |
+| N-035 | 2026-12-02 | Open for Wave 1 completion: (1) Source_Binding admin API and screens (B.1/A.1 scope) not built; (2) Pact provider verification in Go and publish to PactFlow need the token, not built; (3) frontend checks run in Docker (no Node on this laptop); (4) CI file written but never run on GitHub; (5) runbooks (start, stop, back up, verify audit) partly in the setup guide; (6) the log-hygiene test covers logger, access log and sign-in only; full endpoint coverage belongs to K.1 | AI | AI | Open |

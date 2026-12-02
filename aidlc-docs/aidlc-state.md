@@ -78,3 +78,13 @@
 - The Developers confirmed the stack. Construction still NOT started (user instruction). Wave 1 (U1) can start once the items in N-031 are settled (D5-02 controls, CI system, proxy product, server and CA, outbound rules, PactFlow token, run method).
 
 ### Update (A-151): H-04 confirmed by William Tanardi, 12:35 PM on the day reported; spec wording updated. Construction not started. A message with the Wave 1 open items is drafted for the Developers (N-032); wait for their replies, then log them.
+
+### Update (A-152 to A-155): Wave 1 answers
+- Leads: BE Albert Rafer, FE Michael Christian. Repository: Yosia's GitHub repo (this repo); CI probably GitHub Actions (to confirm). PactFlow: Yosia Alvin's account for now. MVP runs on local laptops first (no proxy, no internal server).
+- Needs a user decision (N-033): how "local first" changes B.2, TD-11 auto-deploy, D5-02 and Definition of Done item 4; spec not changed. Setup guide: `aidlc-docs/construction/local-setup-guide.md`. Construction not started.
+
+### Update (A-156 to A-159): Construction STARTED (Wave 1, U1), laptop dev/test phase
+- N-033 decided by the user: laptops only for this phase; spec amended (tasks.md v1.1 addendum, design.md 1.0b). Server information is re-verified after testing. Active: Wave 1, Group A (backend) first.
+
+### Update (A-160 to A-164, N-035): Wave 1 first build iteration
+- Group A (A.1, A.2) built and tested. Group B built in part (frontend shell, sign-in, accounts, access, audit screens; Compose; CI file). Smoke test with audit tamper detection passes on the laptop stack. Open: Source_Binding API and screens, Pact provider verification and publish, CI never run on GitHub. Wave 1 not complete; do not start Wave 2.

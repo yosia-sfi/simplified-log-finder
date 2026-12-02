@@ -664,6 +664,7 @@ Additional checks: a log-hygiene test that runs a search and asserts no filter v
 | 0.1 | 2026-11-26 | First draft from `_decisions-design.md` (DD-01..DD-26); V-01..V-11 as explicit assumptions | A-108..A-115 |
 | 1.0 | 2026-11-26 | Approved by the user; review items D4-01..D4-07 accepted as written (D4-08 stays open as parameters) | A-116, A-117 |
 | 1.0a | day of A-151 | Wording only: H-04 stack confirmed by the Developers (no design change) | A-150, A-151 |
+| 1.0b | day of A-156 | Deployment View (DD-21), DD-10 host: for the dev and test phase the Finder runs on laptops via Docker Compose without proxy or TLS; the internal server design stays as the target before the pilot-start gate. See `tasks.md` v1.1 addendum | A-156 |
 
 ## Stage 4 Self-check (brief §0.2)
 

@@ -1,0 +1,12 @@
+# secrets and local config
+deploy/finder.env
+*.env
+!*.env.example
+# build output
+backend/bin/
+frontend/node_modules/
+frontend/dist/
+# editor and OS
+~$*
+tmp_*.txt
+.DS_Store
