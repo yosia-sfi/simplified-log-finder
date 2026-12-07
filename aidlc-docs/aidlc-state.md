@@ -88,3 +88,6 @@
 
 ### Update (A-160 to A-164, N-035): Wave 1 first build iteration
 - Group A (A.1, A.2) built and tested. Group B built in part (frontend shell, sign-in, accounts, access, audit screens; Compose; CI file). Smoke test with audit tamper detection passes on the laptop stack. Open: Source_Binding API and screens, Pact provider verification and publish, CI never run on GitHub. Wave 1 not complete; do not start Wave 2.
+
+### Rule (A-165): keep manual setup and test steps current
+- Each wave updates aidlc-docs/construction/manual-test-guide.md (setup, test cases with expected results, problems and fixes). Multi-laptop testing relies on it.

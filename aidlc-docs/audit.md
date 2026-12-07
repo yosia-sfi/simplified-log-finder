@@ -719,3 +719,13 @@ N-012 closed: requirements.md status line updated to Approved 2026-11-25.
 | A-163 | 2026-12-02 | Local ports: finder on 127.0.0.1:8090 (8080 is used by another app on this laptop); cookie `Secure` off in the laptop phase (no TLS), on by default in code | AI | AI | Done |
 | A-164 | 2026-12-02 | Hash canonicalization: audit hash uses key-sorted compact JSON so it survives PostgreSQL jsonb re-ordering (found by design check, covered by a test) | AI | AI | Done |
 | N-035 | 2026-12-02 | Open for Wave 1 completion: (1) Source_Binding admin API and screens (B.1/A.1 scope) not built; (2) Pact provider verification in Go and publish to PactFlow need the token, not built; (3) frontend checks run in Docker (no Node on this laptop); (4) CI file written but never run on GitHub; (5) runbooks (start, stop, back up, verify audit) partly in the setup guide; (6) the log-hygiene test covers logger, access log and sign-in only; full endpoint coverage belongs to K.1 | AI | AI | Open |
+
+## Entry: Manual setup and test must be recorded for multi-laptop testing
+
+**User Input**: "Please bear in mind, this project will be tested in multiple local laptops, so all the manual testing and setup should be recorded somewhere so any new people try from beginning can know what to do." (with screenshots of Audit, Accounts and Sources after the first click-through)
+**AI Response**: Created `aidlc-docs/construction/manual-test-guide.md` (setup from clone, env file for Windows and macOS/Linux, first-run, 22 manual test cases with expected results, reset, results table, fixes for problems P1 to P9 seen so far). Pointed `local-setup-guide.md` section 6 to it. Fixed a small UI issue seen in the screenshots: the top bar kept "UAT (not available)" after enabling a binding (session query now refreshed).
+
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-165 | 2026-12-04 | Standing rule for Construction: every wave updates `aidlc-docs/construction/manual-test-guide.md` with new setup steps, manual test cases with expected results, and any problem found and its fix, so a new tester can start from the beginning on a laptop | User | User | Decided |
+| N-036 | 2026-12-04 | First manual click-through (user, screenshots): sign-in, accounts, access, sources, audit work. Observed gaps: Sources approval asks for an account id; Audit table shows no actor; header state stale after enabling a binding (fixed). The user's test data includes a disabled account `yosia` and an approved test binding; local only | User screenshots | AI | Open: approver picker and actor column to confirm |

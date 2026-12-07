@@ -36,7 +36,11 @@ export function Bindings() {
   });
   const patch = useMutation({
     mutationFn: (v: { id: string; p: Parameters<typeof api.patchBinding>[2] }) => api.patchBinding(project, v.id, v.p),
-    onSuccess: () => qc.invalidateQueries({ queryKey: key }),
+    onSuccess: () => {
+      // Enabling or disabling a binding changes the Environment state shown in the top bar.
+      qc.invalidateQueries({ queryKey: ["session"] });
+      return qc.invalidateQueries({ queryKey: key });
+    },
   });
 
   if (!project) return <p className="text-sm text-slate-600">Choose a Project first.</p>;

@@ -83,6 +83,8 @@ Rules for everyone:
 
 ## 6. Run the project (confirmed on a Windows laptop in Wave 1)
 
+**The full step-by-step setup, the manual test script and the fixes for problems already seen are in `manual-test-guide.md` (same folder). Use that file first.** The commands below are a short reference.
+
 The backend, PostgreSQL and the smoke test were run this way. The frontend is built inside Docker, so Node.js on the laptop is optional.
 
 Start the stack (Docker Desktop must be running):
