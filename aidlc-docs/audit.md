@@ -737,3 +737,17 @@ N-012 closed: requirements.md status line updated to Approved 2026-11-25.
 |---|---|---|---|---|---|
 | A-166 | 2026-12-08 | Wave 1 team test run: 32 cases, now 32 passed after the TC-27 fix. Root cause was UI only (page ignored the 403 on the account list); server-side authorization was correct | Test workbook, API check, team re-run | AI, QA team | Done |
 | N-037 | 2026-12-08 | Observations from the review, not fixed: TC-03 precondition not met (admin already had a BCAS/UAT grant, so "no Project access" was not seen for admin; TC-07 covers it for tester1); TC-13 result does not record the sign-in after re-enable; the top bar shows Access, Sources and Audit links to non-admins | AI review | AI | Open: user to decide whether to hide the links and re-check TC-03, TC-13 |
+
+## Entry: First CI run on GitHub
+**User Input**: Screenshot of GitHub Actions run #3 ("Wave 1: fix Access page for non-admins (TC-27), add test cases TC-23 to TC-32"): backend, frontend and pact-publish all green.
+**AI Response**: Recorded as the first green CI run (N-035 item 4). Pact publish was skipped because the PactFlow secrets are not set (expected). Node 20 deprecation notice is a warning only. The user was asked to open the backend test step and the frontend Pact step to confirm tests actually ran.
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-167 | 2026-12-08 | CI run #3 on main passed (backend, frontend, pact-publish). N-035 item 4 closed pending the user's check of the test step logs. Pact publish skipped until the PactFlow token exists. Optional later: bump GitHub Actions versions for the Node 20 notice | GitHub Actions screenshot | AI, User | Done |
+
+## Entry: CI verified, runbook written
+**User Input**: Screenshots of backend test log, frontend Pact log and the run summary with the `pacts` artifact; then "if this already correct, please continue."
+**AI Response**: Confirmed CI evidence (backend packages ok, 8 Pact consumer tests passed, `pacts` artifact 1.34 KB). Wrote `aidlc-docs/construction/runbook.md` (start, stop, health, audit verify, backup, scratch restore check, restore over live data, reset). Ran the backup and the scratch restore against the live laptop stack: restore exit 0, 76 audit rows in both databases, `audit chain OK (76 rows)`. Added `backups/` to `.gitignore`.
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-168 | 2026-12-08 | Runbook (N-035 item 5) written and the backup and scratch-restore commands tested on the laptop stack. Restore over live data (section 7) is written but not rehearsed | AI test run | AI | Done, one part unrehearsed |

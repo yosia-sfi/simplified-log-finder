@@ -10,3 +10,6 @@ frontend/dist/
 ~$*
 tmp_*.txt
 .DS_Store
+
+# local database backups
+backups/

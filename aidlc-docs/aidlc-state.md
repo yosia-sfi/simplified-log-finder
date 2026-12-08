@@ -94,3 +94,9 @@
 
 ### Update (A-166, N-037): Wave 1 team test run
 - QA ran the Wave 1 cases (22 from the guide plus 10 added): 32 passed after fixing TC-27 (Access page showed its form to a non-admin; UI only, server already returned 403). Guide now has TC-23 to TC-32 and problem P2. Wave 1 is still not complete (open items in N-035); do not start Wave 2. Open: N-037 (TC-03 and TC-13 evidence, hide admin links from non-admins).
+
+### Update (A-167): CI first green run
+- GitHub Actions run #3 passed on main. Remaining Wave 1 items: Pact provider verification and publish (needs PactFlow token), runbooks, N-037, Wave 1 close-out.
+
+### Update (A-168): Runbook
+- `construction/runbook.md` written; backup and scratch restore tested. Remaining Wave 1: Pact provider verification and publish (PactFlow token), N-037, rehearse restore over live data, Wave 1 close-out.

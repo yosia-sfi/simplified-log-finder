@@ -165,3 +165,5 @@ Known gaps (not failures): the Sources approval form asks for an account id; the
 | P9 | Top bar still shows "(not available)" after Enable | Page cache | Reload. (Fixed in code after the first Wave 1 build: rebuild with `up -d --build`) |
 
 If you see something not listed, send the last 30 lines of `docker compose --env-file finder.env logs finder` (remove passwords) and a screenshot to the team chat.
+
+Day-to-day start, stop, backup and restore commands: see `runbook.md` in this folder.
