@@ -759,3 +759,10 @@ N-012 closed: requirements.md status line updated to Approved 2026-11-25.
 |---|---|---|---|---|---|
 | A-169 | 2026-12-08 | Provider verification implemented as an in-process Go test, not pact-go or the Pact CLI: no CGO or native library on 10 mixed-OS laptops. Trade-off: verification results are not yet published to PactFlow, so PactFlow `can-i-deploy` cannot use them. Proposal: add the PactFlow verification publish and can-i-deploy once the user confirms the secrets work (see N-038) | AI proposal | AI | Done (local and CI), publish part open |
 | N-038 | 2026-12-08 | Open: (1) the pact covers 8 interactions (sign-in, session, environments, create account, grant). Users list, disable, revoke, Source_Binding and Audit are not in the contract yet; (2) verification results are not sent to PactFlow; (3) the new CI job has not run on GitHub yet | AI | AI | Open |
+
+## Entry: CI run #5, pact-publish failed
+**User Input**: Screenshot of run #5 (backend, frontend, provider-verify green; pact-publish red) and the step log ending `bundler: command not found: /github/home/bin/pact`.
+**AI Response**: provider-verify passed in CI. pact-publish failed because `uses: docker://pactfoundation/pact-cli` runs with GitHub's HOME override (/github/home), so the image's `pact` executable is not found. The PactFlow secrets work (the step started). Changed the step to a plain `docker run` in `.github/workflows/ci.yml`.
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-170 | 2026-12-08 | Publish pacts with `docker run` instead of a Docker container action | CI log | AI | Fix pushed, needs a green run to confirm |

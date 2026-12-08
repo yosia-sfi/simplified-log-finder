@@ -88,9 +88,14 @@ jobs:
           path: pacts
       - name: Publish pacts
         if: env.PACT_BROKER_BASE_URL != ''
-        uses: docker://pactfoundation/pact-cli:latest
-        with:
-          args: publish pacts --consumer-app-version ${{ github.sha }} --branch main
+        # Plain docker run, not `uses: docker://`: GitHub overrides HOME in container actions, and the
+        # pact-cli image keeps its `pact` executable under its own HOME.
+        run: |
+          docker run --rm \
+            -v "$PWD/pacts:/pacts" \
+            -e PACT_BROKER_BASE_URL -e PACT_BROKER_TOKEN \
+            pactfoundation/pact-cli:latest \
+            publish /pacts --consumer-app-version "${{ github.sha }}" --branch main
       - name: Skipped
         if: env.PACT_BROKER_BASE_URL == ''
         run: echo "PactFlow secrets not set. Pacts were not published."
