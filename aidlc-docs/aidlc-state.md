@@ -103,3 +103,6 @@
 
 ### Update (A-169, N-038): Pact provider verification
 - Backend test replays the frontend pact (8 of 8 pass); CI job provider-verify added, not yet run on GitHub. Open: contract coverage for the remaining endpoints, publishing verification results to PactFlow, E2E tests, log-hygiene test, N-037, close-out.
+
+### Update (A-172, N-039): Contract covers all Wave 1 endpoints
+- 17 of 17 Pact interactions verified on the backend. Open: CI result for pact-verification job (A-171), npm audit findings (N-039), log-hygiene test, E2E tests, N-037, restore rehearsal, close-out.

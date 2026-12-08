@@ -9,19 +9,46 @@ package api
 // Set FINDER_PACT_FILE to verify another file.
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/yosia-sfi/simplified-log-finder/backend/internal/access"
+	"github.com/yosia-sfi/simplified-log-finder/backend/internal/audit"
+	"github.com/yosia-sfi/simplified-log-finder/backend/internal/binding"
+	"github.com/yosia-sfi/simplified-log-finder/backend/internal/logging"
 )
 
 const aliceID = "2f1c8a52-0000-4000-8000-000000000001"
+
+// bindingExampleID stands for a Source_Binding id in the pact. The verifier swaps it for the real id.
+const bindingExampleID = "6f5b1c0e-0000-4000-8000-0000000000b1"
+
+// pactWorld is the usual test environment plus the Source_Binding service, so those endpoints are mounted.
+type pactWorld struct {
+	env
+	bindings *binding.Service
+}
+
+func newPactWorld(t *testing.T) pactWorld {
+	t.Helper()
+	w := newWorld()
+	al := audit.New(audit.NewMemStore())
+	bs := NewBindingService(binding.NewMemStore("bcas|uat"), al)
+	s := New(logging.New(&bytes.Buffer{}, slog.LevelInfo), nil)
+	s.Mount(Deps{Users: w, Sessions: access.NewSessions(w.sessions, w, 30*time.Minute), Grants: w,
+		GrantAdmin: w, Audit: al, Bindings: bs, ArgonParams: fastArgon, CookieSecure: true})
+	return pactWorld{env{w, s, al}, bs}
+}
 
 type pactFile struct {
 	Consumer     struct{ Name string } `json:"consumer"`
@@ -83,58 +110,83 @@ func TestProviderVerifiesFrontendPact(t *testing.T) {
 	}
 }
 
-// givenState prepares the in-memory world for one provider state and returns the signed-in client.
-func givenState(t *testing.T, e env, state string) *client {
+// givenState prepares the in-memory world for one provider state. States that sign someone in return
+// that client. Other states return cur unchanged, so several states can be combined in one interaction.
+func givenState(t *testing.T, pw pactWorld, state string, cur *client) *client {
 	t.Helper()
-	c := &client{t: t, s: e.s}
+	e := pw.env
+	signedIn := func(name, password string) *client {
+		c := &client{t: t, s: e.s}
+		if rec := c.signIn(name, password); rec.Code != 200 {
+			t.Fatalf("state %q: sign-in failed %d %s", state, rec.Code, rec.Body)
+		}
+		return c
+	}
 	addAlice := func() {
 		h, _ := access.HashPassword("correct-password-1", fastArgon)
 		e.w.users[aliceID] = &access.User{ID: aliceID, Username: "alice", PasswordHash: h}
 		e.w.member[aliceID+"|bcas|uat"] = true
 	}
-	switch state {
-	case "nobody is signed in":
-	case "account alice exists with Environment uat granted in Project bcas":
-		addAlice()
-	case "alice is signed in":
-		addAlice()
-		if rec := c.signIn("alice", "correct-password-1"); rec.Code != 200 {
-			t.Fatalf("state %q: sign-in failed %d %s", state, rec.Code, rec.Body)
-		}
-	case "an access admin is signed in":
-		addAlice() // the grant interaction targets alice's id
+	addRoot := func() string {
 		e.addUser(t, "root", "root-password-123")
-		var rootID string
 		for id, u := range e.w.users {
 			if u.Username == "root" {
-				rootID = id
+				return id
 			}
 		}
-		e.w.proj[rootID+"|bcas|access_admin"] = true
-		if rec := c.signIn("root", "root-password-123"); rec.Code != 200 {
-			t.Fatalf("state %q: sign-in failed %d %s", state, rec.Code, rec.Body)
+		return ""
+	}
+	switch state {
+	case "nobody is signed in":
+		return &client{t: t, s: e.s}
+	case "account alice exists with Environment uat granted in Project bcas":
+		addAlice()
+		return &client{t: t, s: e.s}
+	case "alice is signed in":
+		addAlice()
+		return signedIn("alice", "correct-password-1")
+	case "an access admin is signed in":
+		addAlice() // some interactions target alice's id
+		e.w.proj[addRoot()+"|bcas|access_admin"] = true
+		return signedIn("root", "root-password-123")
+	case "a PM is signed in":
+		e.w.global[addRoot()+"|pm"] = true
+		return signedIn("root", "root-password-123")
+	case "a Source_Binding exists in Project bcas":
+		_, err := pw.bindings.Create(context.Background(), "root", "bcas", binding.Binding{
+			Environment: "uat", Kind: "loki", Endpoint: "http://loki.example:3100", AuthType: "bearer",
+			SecretRef: "FINDER_LOKI_UAT_TOKEN", Selectors: json.RawMessage(`{}`), Limits: json.RawMessage(`{}`)})
+		if err != nil {
+			t.Fatalf("state %q: %v", state, err)
 		}
+		return cur
 	default:
 		t.Fatalf("provider state %q has no setup in pact_test.go; add one", state)
 	}
-	return c
+	return cur
 }
 
 func verifyInteraction(t *testing.T, in pactInteraction) {
-	e := setup(t)
-	var c *client
-	if len(in.ProviderStates) == 0 {
-		c = &client{t: t, s: e.s}
-	}
+	pw := newPactWorld(t)
+	e := pw.env
+	c := &client{t: t, s: e.s}
 	for _, st := range in.ProviderStates {
-		c = givenState(t, e, st.Name)
+		c = givenState(t, pw, st.Name, c)
+	}
+	path := in.Request.Path
+	if strings.Contains(path, bindingExampleID) {
+		list, _ := pw.bindings.List(context.Background(), "bcas")
+		if len(list) == 0 {
+			t.Fatalf("the interaction names a Source_Binding but no provider state created one")
+		}
+		path = strings.ReplaceAll(path, bindingExampleID, list[0].ID)
 	}
 
 	var body []byte
 	if len(in.Request.Body) > 0 {
 		body = in.Request.Body
 	}
-	req := httptest.NewRequest(in.Request.Method, in.Request.Path, strings.NewReader(string(body)))
+	req := httptest.NewRequest(in.Request.Method, path, strings.NewReader(string(body)))
 	for k, v := range in.Request.Headers {
 		req.Header.Set(k, v)
 	}
@@ -173,7 +225,7 @@ func verifyInteraction(t *testing.T, in pactInteraction) {
 	rules := map[string]*int{} // path -> min (nil when no min)
 	for p, r := range in.Response.MatchingRules.Body {
 		for _, m := range r.Matchers {
-			if m.Match == "type" {
+			if m.Match == "type" || m.Match == "integer" {
 				rules[p] = m.Min
 			}
 		}

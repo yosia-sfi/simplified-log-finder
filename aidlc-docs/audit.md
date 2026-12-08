@@ -773,3 +773,11 @@ N-012 closed: requirements.md status line updated to Approved 2026-11-25.
 | ID | Date | Decision | Rationale / source | Who decided | Status |
 |---|---|---|---|---|---|
 | A-171 | 2026-12-08 | Run #6 green: pacts reach PactFlow. Added job `pact-verification` (N-038 items 2 and 3) | Screenshots | AI | Pushed for a CI run; unconfirmed |
+
+## Entry: Pact contract extended to the remaining Wave 1 screens
+**User Input**: "Continue"
+**AI Response**: Added 9 consumer interactions in `frontend/src/pact/u1.pact.test.ts` (accounts list, disable, revoke grant, audit log as PM, audit refused without role, Source_Binding list, create, record approval, enable without approval refused) and the matching provider states in `backend/internal/api/pact_test.go` (Source_Binding service mounted, "a PM is signed in", "a Source_Binding exists in Project bcas"; the example binding id is swapped for the real one). 17 of 17 interactions pass on the backend; typecheck and gofmt clean. Ran `npm ci` on this laptop (frontend/node_modules was empty); it reported 6 vulnerabilities (4 high, 2 critical) in dependencies, not yet reviewed.
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-172 | 2026-12-08 | Contract now covers every endpoint the Wave 1 screens use (N-038 item 1 closed) | AI | AI | Done locally; CI run pending |
+| N-039 | 2026-12-08 | `npm audit` shows 2 critical and 4 high findings after `npm ci`. Not reviewed: need to know if they are dev-only tools or shipped code | npm output | AI | Open |
