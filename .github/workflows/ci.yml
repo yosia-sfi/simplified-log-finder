@@ -99,3 +99,53 @@ jobs:
       - name: Skipped
         if: env.PACT_BROKER_BASE_URL == ''
         run: echo "PactFlow secrets not set. Pacts were not published."
+  pact-verification:
+    # Tells PactFlow that finder-backend verified the pact published by pact-publish, then asks
+    # "can I deploy" for both apps. The verification itself is the same Go test as provider-verify.
+    needs: [pact-publish]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      PACT_BROKER_BASE_URL: ${{ secrets.PACT_BROKER_BASE_URL }}
+      PACT_BROKER_TOKEN: ${{ secrets.PACT_BROKER_TOKEN }}
+      SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: pacts
+          path: frontend/pacts
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Register the backend version on main
+        if: env.PACT_BROKER_BASE_URL != ''
+        run: |
+          docker run --rm -e PACT_BROKER_BASE_URL -e PACT_BROKER_TOKEN pactfoundation/pact-cli:latest \
+            broker create-or-update-version --pacticipant finder-backend --version "$SHA" --branch main
+      - name: Verify and publish the result
+        if: env.PACT_BROKER_BASE_URL != ''
+        run: |
+          base="${PACT_BROKER_BASE_URL%/}"
+          if (cd backend && FINDER_REQUIRE_PACT=1 go test -count=1 -run TestProviderVerifiesFrontendPact ./internal/api); then ok=true; else ok=false; fi
+          link=$(curl -fsS -H "Authorization: Bearer $PACT_BROKER_TOKEN" -H "Accept: application/hal+json" \
+            "$base/pacts/provider/finder-backend/consumer/finder-frontend/version/$SHA" \
+            | jq -r '._links["pb:publish-verification-results"].href')
+          echo "Publishing to: $link"
+          body=$(jq -n --argjson ok "$ok" --arg v "$SHA" \
+            --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            '{success:$ok, providerApplicationVersion:$v, buildUrl:$url}')
+          curl -fsS -X POST -H "Authorization: Bearer $PACT_BROKER_TOKEN" -H "Content-Type: application/json" \
+            -d "$body" "$link"
+          [ "$ok" = true ]
+      - name: Can I deploy (backend)
+        if: env.PACT_BROKER_BASE_URL != ''
+        run: |
+          docker run --rm -e PACT_BROKER_BASE_URL -e PACT_BROKER_TOKEN pactfoundation/pact-cli:latest \
+            broker can-i-deploy --pacticipant finder-backend --version "$SHA"
+      - name: Can I deploy (frontend)
+        if: env.PACT_BROKER_BASE_URL != ''
+        run: |
+          docker run --rm -e PACT_BROKER_BASE_URL -e PACT_BROKER_TOKEN pactfoundation/pact-cli:latest \
+            broker can-i-deploy --pacticipant finder-frontend --version "$SHA"

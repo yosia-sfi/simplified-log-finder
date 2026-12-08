@@ -766,3 +766,10 @@ N-012 closed: requirements.md status line updated to Approved 2026-11-25.
 | ID | Date | Decision | Rationale / source | Who decided | Status |
 |---|---|---|---|---|---|
 | A-170 | 2026-12-08 | Publish pacts with `docker run` instead of a Docker container action | CI log | AI | Fix pushed, needs a green run to confirm |
+
+## Entry: CI run #6 green; verification results to PactFlow
+**User Input**: Screenshots: run #6 all green; PactFlow lists Finder Backend ("main branch version: not found") and Finder Frontend ("can-i-merge: unknown").
+**AI Response**: Confirmed pact publishing works. Added CI job `pact-verification` (after `pact-publish`): registers the backend version on main, re-runs the verification test, publishes the result to PactFlow through its HAL link, then runs `can-i-deploy` for both apps. Written without access to PactFlow, so it needs a real run to confirm.
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-171 | 2026-12-08 | Run #6 green: pacts reach PactFlow. Added job `pact-verification` (N-038 items 2 and 3) | Screenshots | AI | Pushed for a CI run; unconfirmed |
