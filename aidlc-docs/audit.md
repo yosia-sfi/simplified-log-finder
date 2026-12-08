@@ -751,3 +751,11 @@ N-012 closed: requirements.md status line updated to Approved 2026-11-25.
 | ID | Date | Decision | Rationale / source | Who decided | Status |
 |---|---|---|---|---|---|
 | A-168 | 2026-12-08 | Runbook (N-035 item 5) written and the backup and scratch-restore commands tested on the laptop stack. Restore over live data (section 7) is written but not rehearsed | AI test run | AI | Done, one part unrehearsed |
+
+## Entry: Pact provider verification (Wave 1, A.2)
+**User Input**: "start with A. by the way, B also already done on my side." (PactFlow secrets set in GitHub by the user)
+**AI Response**: Added `backend/internal/api/pact_test.go`: replays each interaction in the frontend pact file against the real handlers, with provider states set up in the in-memory world; checks status, Content-Type and body shape (type rules, array minimums, extra response keys allowed). No native Pact library, so it runs on any laptop. Added CI job `provider-verify` (needs `frontend`, downloads the `pacts` artifact, sets `FINDER_REQUIRE_PACT=1` so a missing file fails); `pact-publish` now needs it. Locally 8 of 8 interactions pass and the full backend suite is green. A deliberately broken pact copy (renamed field, changed error code) fails as expected.
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-169 | 2026-12-08 | Provider verification implemented as an in-process Go test, not pact-go or the Pact CLI: no CGO or native library on 10 mixed-OS laptops. Trade-off: verification results are not yet published to PactFlow, so PactFlow `can-i-deploy` cannot use them. Proposal: add the PactFlow verification publish and can-i-deploy once the user confirms the secrets work (see N-038) | AI proposal | AI | Done (local and CI), publish part open |
+| N-038 | 2026-12-08 | Open: (1) the pact covers 8 interactions (sign-in, session, environments, create account, grant). Users list, disable, revoke, Source_Binding and Audit are not in the contract yet; (2) verification results are not sent to PactFlow; (3) the new CI job has not run on GitHub yet | AI | AI | Open |

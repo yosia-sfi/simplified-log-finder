@@ -53,9 +53,28 @@ jobs:
           name: pacts
           path: frontend/pacts/*.json
 
+  provider-verify:
+    # Replays the frontend's pact against the real backend handlers (Pact provider verification, A.2).
+    needs: [frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: pacts
+          path: frontend/pacts
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Verify the pact
+        working-directory: backend
+        env:
+          FINDER_REQUIRE_PACT: "1"
+        run: go test -count=1 -v -run TestProviderVerifiesFrontendPact ./internal/api
   pact-publish:
     # Runs only on main and only when the PactFlow secrets exist (Yosia Alvin's workspace for now, A-154).
-    needs: [frontend]
+    needs: [frontend, provider-verify]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:

@@ -100,3 +100,6 @@
 
 ### Update (A-168): Runbook
 - `construction/runbook.md` written; backup and scratch restore tested. Remaining Wave 1: Pact provider verification and publish (PactFlow token), N-037, rehearse restore over live data, Wave 1 close-out.
+
+### Update (A-169, N-038): Pact provider verification
+- Backend test replays the frontend pact (8 of 8 pass); CI job provider-verify added, not yet run on GitHub. Open: contract coverage for the remaining endpoints, publishing verification results to PactFlow, E2E tests, log-hygiene test, N-037, close-out.
