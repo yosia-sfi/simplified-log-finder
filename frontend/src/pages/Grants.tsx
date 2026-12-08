@@ -25,6 +25,9 @@ export function Grants() {
     onMutate: () => setDone(null),
   });
 
+  // Non-admins get 403 from the account list; show the denial instead of the form (TC-27).
+  if (users.isError) return <p role="alert" className="text-sm text-red-700">{msg(users.error)}</p>;
+
   function grant(e: FormEvent) {
     e.preventDefault();
     change.mutate("grant");

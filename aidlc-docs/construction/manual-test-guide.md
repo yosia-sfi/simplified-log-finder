@@ -103,6 +103,31 @@ Record the result of each case in section 7. "Private window" means a second bro
 | TC-20 | Sign out, then press the browser Back button | You cannot see data. The sign-in page appears |
 | TC-21 | From `deploy`: `docker compose --env-file finder.env exec finder /finder audit verify` | `audit chain OK (N rows)` |
 | TC-22 | From `deploy`: `./smoke.ps1 -Tamper` (`pwsh ./smoke.ps1 -Tamper` on macOS or Linux) | Every line PASS, ending with "Smoke test passed" |
+| TC-23 | Sign in with an empty username, then with an empty password | Refused cleanly (validation message or 401), no 500 error |
+| TC-24 | Accounts: create a user with an 11-character password, then with exactly 12 | 11 refused; 12 accepted |
+| TC-25 | As `tester1` (no admin role) call `GET /api/v1/admin/users` directly (see below) | HTTP 403 `access_denied`, no user data |
+| TC-26 | Access: grant project `unknown_proj` / `uat`, then `bcas` / `prod` | Both refused with a clear error. No partial grant is created |
+| TC-27 | As `tester1` open Access (`/admin/grants`), Sources (`/admin/bindings`) and Audit (`/audit`). Then send a grant change directly (script below) | All three pages show "You do not have access to this." and no form or data. The direct call returns HTTP 403 `access_denied` and no grant is created. Admin's Audit page shows an `access.denied` row for `tester1` |
+| TC-28 | Sources: Selectors `{bad`, then Endpoint `ftp://loki.example` | "Selectors must be valid JSON." and "endpoint must be an http or https URL". Nothing saved |
+| TC-29 | Sources: record approval with a non-existent approver id | Refused: "approver account does not exist". Binding stays unapproved |
+| TC-30 | With admin holding uat and rc grants, uat binding enabled and no rc binding, look at the top bar | `UAT` available, `RC (not available)` |
+| TC-31 | Run `DELETE FROM audit_event` as the `finder_app` database role | `permission denied for table audit_event` |
+| TC-32 | Call `GET /api/v1/projects` and `GET /api/v1/audit` without a session cookie | HTTP 401 |
+
+Direct API call for TC-25 and TC-27. Run in PowerShell on the laptop. Replace the password:
+
+```powershell
+$base = "http://127.0.0.1:8090"
+$body = @{ username = "tester1"; password = "PUT-TESTER1-PASSWORD-HERE" } | ConvertTo-Json
+$me = Invoke-RestMethod -Method Post -Uri "$base/api/v1/session" -Body $body -ContentType "application/json" -SessionVariable s
+$grant = @{ user = $me.user.id; environment = "uat"; kind = "membership" } | ConvertTo-Json
+try {
+  Invoke-WebRequest -Method Put -Uri "$base/api/v1/admin/projects/bcas/grants" -Body $grant -ContentType "application/json" `
+    -WebSession $s -Headers @{ "X-CSRF-Token" = $me.csrf_token } -UseBasicParsing | Out-Null
+  "UNEXPECTED: grant succeeded. Security bug."
+} catch { "HTTP $([int]$_.Exception.Response.StatusCode): $($_.ErrorDetails.Message)" }
+```
+Expected: `HTTP 403` with `access_denied`. If the message says `csrf`, run it again. For TC-25 replace the request with `Invoke-WebRequest -Uri "$base/api/v1/admin/users" -WebSession $s`.
 
 How to find an account id for TC-17 (a form field that asks for a name is planned): while signed in as admin, open `http://127.0.0.1:8090/api/v1/admin/users` in the browser and copy the `id` of the DevOps person's account. For this local test the admin's own id is fine. In real use the approver must be the DevOps person with their own account.
 
@@ -128,6 +153,7 @@ Known gaps (not failures): the Sources approval form asks for an account id; the
 
 | ID | What you see | Cause | Fix |
 |---|---|---|---|
+| P2 | A non-admin sees the empty Grant/Revoke form on Access (TC-27, found 2026-11) | The page ignored the 403 from the account list. The server already refused the change itself | Fixed in `frontend/src/pages/Grants.tsx`: shows "You do not have access to this." Rebuild with `up -d --build` |
 | P1 | `password authentication failed for user "finder"` in `logs finder` | The database was first created with other (or empty) passwords | `down -v`, check `finder.env`, then `up -d --build` |
 | P2 | `required variable APP_DB_PASSWORD is missing a value` or the same for `POSTGRES_PASSWORD` | `finder.env` missing or copied from the empty example | Create `finder.env` as in section 2 |
 | P3 | `error: FINDER_BOOTSTRAP_ADMIN_PASSWORD needs at least 12 characters` | Admin password too short | Set 12+ characters in `finder.env`, then `up -d` (no `-v` needed if no account exists yet) |
