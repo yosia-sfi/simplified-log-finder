@@ -13,6 +13,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http/httptest"
 	"os"
@@ -39,12 +40,15 @@ type pactWorld struct {
 	bindings *binding.Service
 }
 
-func newPactWorld(t *testing.T) pactWorld {
+func newPactWorld(t *testing.T) pactWorld { return newPactWorldLog(t, &bytes.Buffer{}) }
+
+// newPactWorldLog is newPactWorld with the server's log written to logOut.
+func newPactWorldLog(t *testing.T, logOut io.Writer) pactWorld {
 	t.Helper()
 	w := newWorld()
 	al := audit.New(audit.NewMemStore())
 	bs := NewBindingService(binding.NewMemStore("bcas|uat"), al)
-	s := New(logging.New(&bytes.Buffer{}, slog.LevelInfo), nil)
+	s := New(logging.New(logOut, slog.LevelDebug), nil)
 	s.Mount(Deps{Users: w, Sessions: access.NewSessions(w.sessions, w, 30*time.Minute), Grants: w,
 		GrantAdmin: w, Audit: al, Bindings: bs, ArgonParams: fastArgon, CookieSecure: true})
 	return pactWorld{env{w, s, al}, bs}

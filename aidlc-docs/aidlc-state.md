@@ -106,3 +106,6 @@
 
 ### Update (A-172, N-039): Contract covers all Wave 1 endpoints
 - 17 of 17 Pact interactions verified on the backend. Open: CI result for pact-verification job (A-171), npm audit findings (N-039), log-hygiene test, E2E tests, N-037, restore rehearsal, close-out.
+
+### Update (A-173): Log-hygiene test
+- CI run #8 green incl. PactFlow can-i-deploy. Log-hygiene test now covers all routes. Open for Wave 1: E2E tests, N-037, N-039, restore rehearsal, close-out.

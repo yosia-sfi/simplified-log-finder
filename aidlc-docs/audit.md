@@ -781,3 +781,10 @@ N-012 closed: requirements.md status line updated to Approved 2026-11-25.
 |---|---|---|---|---|---|
 | A-172 | 2026-12-08 | Contract now covers every endpoint the Wave 1 screens use (N-038 item 1 closed) | AI | AI | Done locally; CI run pending |
 | N-039 | 2026-12-08 | `npm audit` shows 2 critical and 4 high findings after `npm ci`. Not reviewed: need to know if they are dev-only tools or shipped code | npm output | AI | Open |
+
+## Entry: Log-hygiene test across all routes
+**User Input**: Screenshot of CI run #8 (all five jobs green, including pact-verification); "is this okay? if yes, just continue as your recommendation."
+**AI Response**: Confirmed PactFlow publish, verification result and can-i-deploy work (A-171 confirmed). Added `backend/internal/api/hygiene_test.go`: calls every registered route as anonymous, admin, PM and plain user, with a marker string in the path, query, body (valid and malformed), Authorization header, CSRF header and session cookie (544 calls), and fails if the marker appears in the log. It also fails if the access log is empty. Mutation check: making the access log write the raw URL makes it fail; reverted. Definition of Done item 5 now covers all current routes.
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-173 | 2026-12-09 | Log-hygiene test covers every registered route (N-035 item 6 closed for Wave 1). It enumerates routes at run time, so new routes are covered automatically. Limit: it checks the finder's own log output only, not Postgres or Docker logs | AI | AI | Done |
