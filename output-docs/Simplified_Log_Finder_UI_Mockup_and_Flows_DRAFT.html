@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -91,13 +91,18 @@ svg text{font-family:"Segoe UI",Arial,sans-serif}
 .bar2{height:10px;background:#eef0f4;border-radius:5px;overflow:hidden}.bar2>div{height:100%;background:var(--acc)}
 ol.steps{margin:6px 0 0 18px;padding:0}ol.steps li{margin:4px 0}
 @media (max-width:900px){.g2,.g3{grid-template-columns:1fr}.app{grid-template-columns:1fr}}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:8px 0}
+.flow .st{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;flex:1;min-width:150px;font-size:13px}
+.flow .st b{display:block;font-size:12px;color:var(--acc);margin-bottom:2px;letter-spacing:.03em}
+.flow .ar{align-self:center;color:var(--mute);font-weight:700;font-size:18px}
+ol.steps.card{margin:0;padding:16px 18px 16px 40px}
 </style>
 </head>
 <body>
 <header class="top">
   <h1>Simplified Log Finder: UI mockup and flows</h1>
   <span class="badge b-draft">DRAFT</span>
-  <span class="badge b-mute">from Inception package v1.0 (gate approved 2026-11-26)</span>
+  <span class="badge b-mute">from Inception package v1.0 (gate approved 2026-11-26) &middot; Construction: Wave 1 closed 2026-12-09</span>
   <span class="sp" style="flex:1"></span>
   <span class="req">All data below is synthetic. Layout and wording are proposals, not final UI.</span>
 </header>
@@ -107,6 +112,7 @@ ol.steps{margin:6px 0 0 18px;padding:0}ol.steps li{margin:4px 0}
   <button data-t="biz">3. Business flow</button>
   <button data-t="tech">4. Technical flow</button>
   <button data-t="map">5. Screen-to-requirement map</button>
+  <button data-t="proc">6. How we build it (AI-DLC)</button>
 </nav>
 <main>
 
@@ -144,7 +150,7 @@ ol.steps{margin:6px 0 0 18px;padding:0}ol.steps li{margin:4px 0}
     <tr><td>Project Manager (P6), System Architect</td><td>Pilot metrics, audit log</td><td>Metrics and audit</td></tr>
   </table></div>
   <h3>How to use this file</h3>
-  <div class="note">Tab 2 is a clickable mockup: switch the <b>role</b> and the <b>scenario</b> at the top to see how screens change. Tabs 3 and 4 hold the business and technical flows as diagrams (scroll sideways if wide). Tab 5 links each screen to the requirement it comes from. Open points that affect the UI are listed there too.</div>
+  <div class="note">Tab 2 is a clickable mockup: switch the <b>role</b> and the <b>scenario</b> at the top to see how screens change. Tabs 3 and 4 hold the business and technical flows as diagrams (scroll sideways if wide). Tab 5 links each screen to the requirement it comes from. <b>Tab 6 explains how the whole project is built with AI-DLC</b> (stages, tests, PactFlow, Playwright, manual test cases, CI), with real examples from Wave 1, for anyone new to the team. Open points that affect the UI are listed there too.</div>
 </section>
 
 <!-- ============ MOCKUP ============ -->
@@ -463,6 +469,188 @@ ol.steps{margin:6px 0 0 18px;padding:0}ol.steps li{margin:4px 0}
     <li>Parameter values (windows, caps, timeouts) are proposals until the Loki spike.</li>
   </ul></div>
 </section>
+<!-- ============ HOW WE BUILD IT (AI-DLC) ============ -->
+<section class="tab" id="t-proc">
+  <h2>How this project is built: AI-DLC from idea to tested software</h2>
+  <p class="lead">For a new team member. This tab explains how the Finder goes from an idea to checked software, who decides what, which tools check the work (including PactFlow and Playwright), and uses real examples from Wave 1. Everything named here exists in the repository. Status on 9 Dec 2026: Inception done, <b>Wave 1 closed</b>, Wave 2 waiting for its gates.</p>
+  <div class="note"><b>The one rule:</b> AI proposes, humans decide. The AI drafts, builds and tests. People answer questions, approve at gates and sign off. Every instruction and decision is written to <code>aidlc-docs/audit.md</code>, so anyone can pick the work up from the files alone.</div>
+
+  <h3>1. The big picture</h3>
+  <div class="flow">
+    <div class="st"><b>INCEPTION</b>Decide what to build and how. No code. <span class="badge b-ok">done 26 Nov 2026</span></div><div class="ar">→</div>
+    <div class="st"><b>CONSTRUCTION</b>Six waves of build, test, review. <span class="badge b-ok">Wave 1 closed 9 Dec</span></div><div class="ar">→</div>
+    <div class="st"><b>PILOT</b>BCAS UAT first, then RC. After Wave 4. <span class="badge b-mute">later</span></div><div class="ar">→</div>
+    <div class="st"><b>OPERATIONS</b>AI investigates, humans validate. <span class="badge b-mute">later</span></div>
+  </div>
+
+  <h3>2. Inception: five stages and one gate (no code written)</h3>
+  <div class="card"><table>
+    <tr><th>Stage</th><th>What the AI does</th><th>What humans do</th><th>Output</th><th>Real example</th></tr>
+    <tr><td>1 Context</td><td>Reads the brief, chat sample and reference decks</td><td>Corrects facts</td><td><code>inception/business-context.md</code></td><td>24 of 24 sampled chats were the same ask: pull a log</td></tr>
+    <tr><td>2 Discover</td><td>Writes questions into a file, never in chat</td><td>Owners answer (PM, BA, architect, DevOps)</td><td><code>stage2-questions.md</code></td><td>101 requirement gaps raised, each with an owner</td></tr>
+    <tr><td>3 Specify</td><td>Drafts requirements from the answers</td><td>Approves</td><td><code>requirements.md</code></td><td>31 requirements with acceptance criteria</td></tr>
+    <tr><td>4 Design</td><td>Writes a decision file with options and a recommendation, then the design</td><td>Picks an option for each decision, approves</td><td><code>_decisions-design.md</code>, <code>design.md</code></td><td>26 decisions (DD-01 to DD-26): Go modular monolith, PostgreSQL, REST with OpenAPI and Pact</td></tr>
+    <tr><td>5 Plan</td><td>Splits the work into units, waves and tasks</td><td>Answers 13 planning decisions, approves</td><td><code>_decisions-tasks.md</code>, <code>tasks.md</code></td><td>6 waves, 15 tasks, two parallel groups (backend, frontend)</td></tr>
+    <tr><td>Gate</td><td>Prepares the review package</td><td>Approves before any code</td><td><code>human-review-gate.md</code></td><td>Approved 26 Nov 2026</td></tr>
+  </table></div>
+  <div class="req" style="margin-top:6px">Rule: no requirements, design or task document is written before its decision file is answered. This is what stops the AI from guessing.</div>
+
+  <h3>3. Construction: one wave is one short cycle</h3>
+  <div class="flow">
+    <div class="st"><b>1 Prepare</b>Read approved specs and open gates</div><div class="ar">→</div>
+    <div class="st"><b>2 Plan</b>Split the task into steps; test first where the task says so</div><div class="ar">→</div>
+    <div class="st"><b>3 Build</b>Code, migrations, tests, docs</div><div class="ar">→</div>
+    <div class="st"><b>4 Verify</b>Run every check (section 5)</div><div class="ar">→</div>
+    <div class="st"><b>5 Review</b>People test by hand and read the evidence</div><div class="ar">→</div>
+    <div class="st"><b>6 Close-out</b>Evidence sheet and sign-offs</div>
+  </div>
+  <div class="card" style="margin-top:10px"><table>
+    <tr><th>Step</th><th>Wave 1 (U1 Foundation and access), what actually happened</th></tr>
+    <tr><td>Prepare</td><td>Developers confirmed the stack (Go, React, PostgreSQL). Scope for the first phase was decided in writing: <b>laptops only</b>, no proxy, TLS or server deploy yet (<code>tasks.md</code> v1.1).</td></tr>
+    <tr><td>Plan and Build</td><td>The AI built sign-in, accounts, access per environment, Source_Binding screens, a tamper-evident audit log (hash chain), a Docker Compose stack, and the CI pipeline.</td></tr>
+    <tr><td>Verify</td><td>Automated checks on every push (section 5), plus a smoke script that also edits an audit row on purpose and confirms the check finds it.</td></tr>
+    <tr><td>Review</td><td>The team ran 32 manual test cases on laptops and added 10 scenarios of its own. One failed (see section 7).</td></tr>
+    <tr><td>Close-out</td><td><code>wave1-closeout.md</code>: each acceptance criterion matched to evidence, the 8-item Definition of Done, deviations from plan, and four sign-offs (backend lead, frontend lead, QA, approver) on 9 Dec 2026.</td></tr>
+  </table></div>
+
+  <h3>4. Where questions, decisions and progress are written</h3>
+  <div class="card"><table>
+    <tr><th>File (under <code>aidlc-docs/</code> unless noted)</th><th>What it holds</th><th>ID style</th></tr>
+    <tr><td><code>aidlc-state.md</code></td><td>Where we are and where to resume. Read this first.</td><td></td></tr>
+    <tr><td><code>audit.md</code></td><td>Append-only log: what was asked, what the AI did, each decision and open note</td><td>A-xxx decisions, N-xxx open notes</td></tr>
+    <tr><td><code>inception/stage2-questions.md</code>, <code>.kiro/specs/.../_decisions-*.md</code></td><td>Questions with options and a recommendation, answered by owners</td><td>G-04, DD-11, TD-06</td></tr>
+    <tr><td><code>construction/wave2-questions.md</code></td><td>What must be answered before Wave 2 can start</td><td>W2-01 to W2-12</td></tr>
+    <tr><td><code>.kiro/specs/.../tasks.md</code></td><td>Waves, tasks, gates, Definition of Done</td><td>A.1, B.2, V-01, D-03</td></tr>
+    <tr><td><code>construction/wave1-closeout.md</code></td><td>Evidence and sign-offs for a closed wave</td><td></td></tr>
+    <tr><td><code>construction/manual-test-guide.md</code>, <code>runbook.md</code>, <code>local-setup-guide.md</code></td><td>How to set up a laptop, run the manual cases, start, stop, back up and restore</td><td>TC-01 to TC-33</td></tr>
+  </table></div>
+
+  <h3>5. How the work is checked: the test layers</h3>
+  <p class="lead" style="margin-bottom:8px">The team's testing rule (regression-testing strategy): test what outside users depend on first (the HTTP contract and what a person sees in the browser), keep cheap logic tests, and do not test framework internals. Numbers are from Wave 1 close-out.</p>
+  <div class="card"><table>
+    <tr><th>Layer</th><th>Tool</th><th>Count</th><th>Protects against</th><th>Real example</th></tr>
+    <tr><td>Business and API logic</td><td>Go <code>go test</code>, run in CI job <i>backend</i></td><td>57 tests</td><td>Wrong rules for sign-in, sessions, grants, audit chain</td><td>Editing one audit row is detected and the first broken row is reported</td></tr>
+    <tr><td>Log hygiene</td><td>Go test across every route</td><td>544 calls</td><td>User input or secrets leaking into the Finder's own log</td><td>Proven to work: making the access log print the raw URL made the test fail, then it was undone</td></tr>
+    <tr><td>Contract, consumer side</td><td>Pact with Vitest (frontend)</td><td>17 interactions</td><td>The screen expecting a response the backend does not give</td><td>Sign-in, session, accounts, grants, audit, Source_Binding</td></tr>
+    <tr><td>Contract, provider side</td><td>Go test that replays the contract against the real handlers</td><td>17 / 17 pass</td><td>The backend drifting away from what the frontend relies on</td><td>A renamed field and a changed error code both failed the check on purpose</td></tr>
+    <tr><td>Contract broker</td><td><b>PactFlow</b></td><td>2 applications</td><td>Deploying a version that breaks the other side</td><td>"Can I deploy" passed for both apps in CI run #8 and later</td></tr>
+    <tr><td>Browser flows</td><td><b>Playwright</b> (Chromium)</td><td>6 tests</td><td>Anything a person would notice: buttons, messages, redirects, Back button</td><td>A non-admin sees no admin menu and is denied on four admin pages</td></tr>
+    <tr><td>Smoke and tamper</td><td><code>deploy/smoke.ps1 -Tamper</code></td><td>1 script</td><td>A stack that starts but does not work</td><td>Checks sign-in, grants, audit chain, then breaks a row and confirms detection</td></tr>
+    <tr><td>Manual cases</td><td>People, with <code>manual-test-guide.md</code></td><td>33 cases</td><td>What automation misses: wording, flow, setup from scratch</td><td>TC-27 (section 7)</td></tr>
+    <tr><td>Restore</td><td>Rehearsal on a throwaway second stack</td><td>1 rehearsal</td><td>A backup nobody has ever restored</td><td>24 audit rows at backup, 26 after extra changes, 24 after restore, chain still OK</td></tr>
+  </table></div>
+
+  <h3>6. PactFlow and Playwright in plain words</h3>
+  <div class="grid g2">
+    <div class="card"><b>PactFlow (contract testing)</b>
+      <p style="margin:6px 0">Frontend and backend are built at the same time by different people. A <b>contract</b> is a written list: "when I send this request, I expect this kind of answer".</p>
+      <ol class="steps">
+        <li>The frontend tests write the contract (<code>frontend/src/pact/u1.pact.test.ts</code>).</li>
+        <li>The backend replays every line of it against the real code (<code>backend/internal/api/pact_test.go</code>). A mismatch fails the build.</li>
+        <li>CI sends the contract and the result to <b>PactFlow</b> (a hosted service by SmartBear, a team account for now).</li>
+        <li>Before a release, CI asks PactFlow <i>"can I deploy?"</i> It answers yes only if both sides agree.</li>
+      </ol>
+      <p style="margin:6px 0"><b>Real example:</b> the menu change (N-037) added an <code>admin</code> field to the session response. The contract changed first, the backend was updated, and CI verified both sides before anything was published.</p>
+      <p style="margin:6px 0"><b>Real problem:</b> the Pact tool failed inside GitHub's container step because GitHub changes the home folder (run #5, red). It was fixed in run #6 by starting the tool with plain <code>docker run</code>.</p>
+      <p class="req">In the PactFlow dashboard you will see "Finder Frontend" and "Finder Backend". We verify in a Go test instead of the official library so every laptop (Windows, macOS, Linux) can run it without a C compiler (decision A-169).</p></div>
+    <div class="card"><b>Playwright (browser tests)</b>
+      <p style="margin:6px 0">Playwright opens a real browser (Chromium) and clicks through the site like a person. It does not care how the screens are built, so these tests survive a framework change.</p>
+      <ol class="steps">
+        <li>Wrong password and unknown user get the same message.</li>
+        <li>Anonymous visitors are sent to sign-in from every page.</li>
+        <li>Create an account (duplicate and short password refused), grant and revoke access, disable and re-enable.</li>
+        <li>A plain account sees no admin links and is denied on four admin pages.</li>
+        <li>After sign-out, Back shows no data.</li>
+        <li>A new Source_Binding starts disabled; a secret pasted into the name field is refused; audit numbers have no gaps.</li>
+      </ol>
+      <p style="margin:6px 0"><b>Run it:</b> <code>cd frontend</code>, <code>npm ci</code>, <code>npx playwright install chromium</code>, set <code>E2E_ADMIN_USER</code> and <code>E2E_ADMIN_PASSWORD</code>, then <code>npm run test:e2e</code>. See manual-test-guide section 8.</p>
+      <p class="req">Each run leaves one test account named <code>e2e-&lt;number&gt;</code>. Disable them when finished and never run these tests against a stack that real users share. CI runs the same tests on a fresh stack every push (job <i>e2e</i>).</p></div>
+  </div>
+
+  <h3>7. Manual test cases: the AI drafts, the team extends and judges</h3>
+  <div class="card"><table>
+    <tr><th>#</th><th>What happened</th><th>Who</th></tr>
+    <tr><td>1</td><td>The AI wrote the manual test guide: setup from a clean laptop and 22 cases, each with steps and the expected result.</td><td>AI</td></tr>
+    <tr><td>2</td><td>The team followed the guide on its own laptops and recorded results in <code>Wave1-Test-Cases.xlsx</code>. QA added 10 scenarios the AI had not written (short passwords, a non-admin calling admin APIs directly, a bad approver id, the audit table being append-only, and others). Total 32.</td><td>QA and team</td></tr>
+    <tr><td>3</td><td><b>31 of 32 passed on the first run.</b> TC-27 failed: a non-admin could see the Grant and Revoke form on the Access page.</td><td>QA</td></tr>
+    <tr><td>4</td><td>Was it a security hole or a screen problem? The AI gave a short script to send the grant request directly as the non-admin. The server answered 403 <code>access_denied</code>, so the server was safe and only the screen was wrong.</td><td>AI and team</td></tr>
+    <tr><td>5</td><td>The AI fixed the Access page, added TC-23 to TC-33 to the guide, and the browser test now repeats the check on every push. QA re-ran TC-27 and it passed.</td><td>AI and QA</td></tr>
+  </table></div>
+  <div class="req" style="margin-top:6px">Lesson: the AI is fast at the first draft of tests; people find what the draft missed. Both are kept, and the final judge is a person with the evidence.</div>
+
+  <h3>8. The CI pipeline (GitHub Actions, on every push)</h3>
+  <div class="flow">
+    <div class="st"><b>backend</b>format, vet, Go tests with race check, build the image <span class="req">1m16s</span></div>
+    <div class="st"><b>frontend</b>typecheck, Pact consumer tests, build; keeps the contract file <span class="req">34s</span></div>
+    <div class="st"><b>e2e</b>starts the stack, runs the Playwright tests <span class="req">1m14s</span></div>
+    <div class="ar">→</div>
+    <div class="st"><b>provider-verify</b>backend replays the contract <span class="req">18s</span></div><div class="ar">→</div>
+    <div class="st"><b>pact-publish</b>sends the contract to PactFlow (main only) <span class="req">14s</span></div><div class="ar">→</div>
+    <div class="st"><b>pact-verification</b>records the backend version, publishes the result, asks "can I deploy" <span class="req">35s</span></div>
+  </div>
+  <div class="req">Times are from run #11 (all six jobs green, 2 min 34 s in total). The pipeline builds and tests only. It does not deploy anything in the laptop phase.</div>
+
+  <h3>9. A change from start to finish: hiding admin links from non-admins (N-037)</h3>
+  <ol class="steps card">
+    <li><b>Noticed</b> during the Wave 1 review: the menu showed Accounts, Access, Sources and Audit to everyone. The server already refused them, so this was a polish item, logged as N-037.</li>
+    <li><b>Decided</b> to do it after the contract work, because it needs the session response to say who is an admin (a new field the frontend and backend must agree on).</li>
+    <li><b>Contract first:</b> the consumer test gained <code>admin: {access, audit}</code> in the session body; the OpenAPI file was updated.</li>
+    <li><b>Backend:</b> the session returns the two flags. New Go tests check each role maps to the right flags and that a hidden link is still refused by the server.</li>
+    <li><b>Frontend:</b> the menu shows the links only when the flags are true.</li>
+    <li><b>Verify locally:</b> 17 of 17 contract interactions, typecheck, all Go tests, then rebuild the stack and run the 6 browser tests (which now also check the menu).</li>
+    <li><b>Manual guide:</b> TC-03 clarified, TC-13 tightened, TC-33 added.</li>
+    <li><b>Push, CI run #11:</b> all six jobs green, including "can I deploy".</li>
+    <li><b>Logged:</b> decision A-178 in <code>audit.md</code>; state file updated.</li>
+  </ol>
+
+  <h3>10. Working agreements</h3>
+  <div class="card"><table>
+    <tr><th>Agreement</th><th>What it means in practice</th></tr>
+    <tr><td>Questions go in files</td><td>The AI writes questions into a decision or question file with options and a recommendation. Owners answer there, not in chat threads.</td></tr>
+    <tr><td>Evidence before closing</td><td>A wave closes only with the close-out sheet and sign-offs. "It works on my laptop" is not evidence.</td></tr>
+    <tr><td>Commit and push only when needed (A-176)</td><td>Nobody commits for you. The AI says "commit and push needed" only when skipping it would block work, for example CI must run, or someone else needs the change. Otherwise it is your choice.</td></tr>
+    <tr><td>Parallel heads-up (A-175)</td><td>Each step ends with which activities can run at the same time on other laptops and what they must not touch.</td></tr>
+    <tr><td>Laptop phase (tasks v1.1)</td><td>For now the Finder runs on laptops. Proxy, TLS and deploy to the internal server are on the pre-pilot list.</td></tr>
+    <tr><td>No secrets in the repository</td><td><code>finder.env</code> and backups are git-ignored. Test data is synthetic. Tokens live in GitHub secrets or environment variables.</td></tr>
+  </table></div>
+
+  <h3>11. Status board</h3>
+  <div class="card"><table>
+    <tr><th>Wave</th><th>Unit</th><th>State</th><th>Waiting for</th></tr>
+    <tr><td>1</td><td>U1 Foundation and access</td><td><span class="badge b-ok">closed 9 Dec 2026</span></td><td>Pre-pilot list: proxy, TLS, deploy, roll-back and secret-rotation runbooks, dev-tool upgrades</td></tr>
+    <tr><td>2</td><td>U2 Loki spike and manual filters</td><td><span class="badge b-draft">next</span></td><td>Loki access answers and read-only approval (<code>wave2-questions.md</code>)</td></tr>
+    <tr><td>3</td><td>U3 Simplified and raw view</td><td><span class="badge b-mute">not started</span></td><td>Wave 2, masked log sample (V-10)</td></tr>
+    <tr><td>4</td><td>U6 Pilot instrumentation</td><td><span class="badge b-mute">not started</span></td><td>Wave 2. Pilot starts after this wave.</td></tr>
+    <tr><td>5</td><td>U4 Natural-language search, U5 database and Kubernetes</td><td><span class="badge b-mute">not started</span></td><td>Waves 2 and 3, database limits (D-03), inference VM</td></tr>
+    <tr><td>6</td><td>Verification and pilot readiness</td><td><span class="badge b-mute">not started</span></td><td>Wave 5</td></tr>
+  </table></div>
+
+  <h3>12. Your first day</h3>
+  <ol class="steps card">
+    <li>Read <code>aidlc-docs/aidlc-state.md</code> (where we are), then this page, then <code>tasks.md</code> and <code>design.md</code>.</li>
+    <li>Set up a laptop: <code>local-setup-guide.md</code> sections 1 to 5, then <code>manual-test-guide.md</code> sections 1 to 4 (clone, private config file, start the stack, first-run setup).</li>
+    <li>Run the manual cases (section 5 of the guide) and write down any step that does not work exactly as written. A new person finding a gap in the guide is useful.</li>
+    <li>Optional: run the browser tests (guide section 8).</li>
+    <li>To propose a change, tell the AI what you want. It will log it in <code>audit.md</code> and write any open question into a file for the owner.</li>
+  </ol>
+
+  <h3>13. Words and IDs you will meet</h3>
+  <div class="card"><table>
+    <tr><th>Term</th><th>Meaning</th></tr>
+    <tr><td>Wave, unit, group</td><td>A wave is one build cycle. A unit (U1 to U6) is the feature set it delivers. A group (A to K) is one worker's share, split by folder.</td></tr>
+    <tr><td>Gate</td><td>A condition that must be true before work starts, for example V-01 (Loki access) for Wave 2.</td></tr>
+    <tr><td>CI</td><td>Continuous integration: GitHub builds and tests every push on a clean machine and shows green or red.</td></tr>
+    <tr><td>Consumer, provider, contract</td><td>The consumer (frontend) says what it needs, the provider (backend) must deliver it, the contract is the written list between them.</td></tr>
+    <tr><td>E2E</td><td>End to end: a test that uses the product through the browser.</td></tr>
+    <tr><td>Mutation check</td><td>Breaking something on purpose to prove a test can fail. Without it, a test that always passes proves nothing.</td></tr>
+    <tr><td>A-xxx, N-xxx</td><td>Decision and open-note numbers in <code>audit.md</code>.</td></tr>
+    <tr><td>DD-xx, TD-xx, W2-xx</td><td>Design decisions, task-plan decisions, Wave 2 questions.</td></tr>
+    <tr><td>V-xx</td><td>Technical verification items (for example V-01 Loki access, V-07 Loki retention).</td></tr>
+    <tr><td>TC-xx</td><td>Manual test case number.</td></tr>
+    <tr><td>Source_Binding</td><td>Per project and environment: where the Finder reads logs from (address, how it signs in, which labels). It starts disabled and needs an approval record before it can be enabled.</td></tr>
+  </table></div>
+</section>
+
 </main>
 
 <script>

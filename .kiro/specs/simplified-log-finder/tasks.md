@@ -85,21 +85,21 @@ Settled for this phase: CI is GitHub Actions on `https://github.com/yosia-sfi/si
 
 #### Group A: backend
 
-- [ ] A.1 Backend foundation and schema
+- [x] A.1 Backend foundation and schema
   - Go module and Echo service under `/backend` with the package layout from `design.md`; PostgreSQL migrations for every table in the ER diagram; versioned per-Project configuration with audit of changes; `/healthz`, `/readyz`, `/metrics`; structured JSON logs without sensitive values; OpenAPI skeleton `backend/openapi/finder.yaml` for the U1 endpoints; the `Connector` interface (Req 31.5).
   - Test-first: configuration versioning and the log-hygiene test.
   - _Requirements: 5, 30, 31 (design: DD-02, DD-03, DD-15, DD-22)_
-- [ ] A.2 Access and audit
+- [x] A.2 Access and audit
   - Local accounts with argon2id; server-side sessions, CSRF, idle timeout parameter; RBAC tables and the single `Authorize` function; account and grant admin API; append-only `audit_event` with permission-restricted role, hash chain and the `audit verify` command; sign-in failure delay.
   - Test-first: `Authorize` cases (default deny, revocation on next request), session end on account removal, hash-chain tamper detection; Pact provider verification for the U1 endpoints.
   - _Requirements: 1, 2, 3, 26 (design: DD-16, DD-17, DD-18, DD-19)_
 
 #### Group B: frontend and deploy
 
-- [ ] B.1 Frontend shell and admin screens
+- [x] B.1 Frontend shell and admin screens
   - Vite and React app under `/frontend` with TanStack Router and Query, Tailwind, shadcn/ui, lucide-react; sign-in, Project and Environment switcher, account and grant admin screens, Source_Binding screens (non-secret fields and approval record); Pact consumer tests for the U1 endpoints.
   - _Requirements: 1, 2, 3, 5_
-- [ ] B.2 Deployment and CI/CD
+- [x] B.2 Deployment and CI/CD (closed for the laptop phase under v1.1; proxy, TLS, deploy and two runbooks deferred to the pilot gate, see wave1-closeout.md)
   - `deploy/` with Docker Compose (reverse proxy with TLS from an internal CA, finder serving the built SPA, PostgreSQL), `finder.env.example` with names only, runbooks (start, roll back, rotate secrets, verify the audit chain, back up and restore PostgreSQL); CI pipeline: build, unit and property tests, Pact publish and can-i-deploy, image build, automatic deploy of main to the internal server (TD-11); request to DevOps for the outbound rules to each Project's Loki, database and the inference VM.
   - _Requirements: 30 (design: DD-20, DD-21)_
 

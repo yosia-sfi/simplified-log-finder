@@ -818,3 +818,37 @@ N-012 closed: requirements.md status line updated to Approved 2026-11-25.
 | ID | Date | Decision | Rationale / source | Who decided | Status |
 |---|---|---|---|---|---|
 | A-179 | 2026-12-09 | Close-out evidence drafted; approval needs the sign-offs in section 7. `design.md` should record the Session `admin` field at the next amendment | AI | AI | Draft, awaiting review |
+
+## Entry: CI run #11 confirmed
+**User Input**: Screenshot of run #11 (commit 'hide admin links from non-admins (N-037)'): backend, frontend, e2e, provider-verify, pact-publish and pact-verification all green. User asked where to read A-162 and A-174.
+**AI Response**: Recorded in `wave1-closeout.md` (DoD items 2 and 3 confirmed). Pointed the user to audit.md lines 718 (A-162), 797 (A-174) and 799 (A-176) and explained them in plain words.
+
+
+## Entry: Decisions on A-162, A-174, A-176
+**User Input**: "A-162: agree with recommendation. A-174: accept it, upgrade before pilot. A-176: just info to commit and push if it's mandatory (if not execute can break the development process). if not inform and save to continue without commit and push then feel free for the user(s) to do so."
+**AI Response**: Recorded the three decisions below. Added a "pre-pilot" list to `wave1-closeout.md` section 4.
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-162 | 2026-12-09 | Keep the setup commands (`finder project add`, `finder role add`, first-admin bootstrap) for the laptop phase. Review them before the pilot (they can grant admin rights to anyone who can run commands on the server) | User agreed with the recommendation | User | Decided |
+| A-174 | 2026-12-09 | npm audit findings accepted as a dev-only risk for the laptop phase. Before the pilot: upgrade vitest and pact, and add `npm audit --omit=dev` to CI | User | User | Decided; pre-pilot task |
+| A-176 | 2026-12-09 | Replaces the A-176 proposal. Committing and pushing is never assumed. The AI says "Commit and push needed" only when skipping it would block or break the work: CI must run before the next step depends on it, another person or laptop must receive the change, or the work is about to be switched or handed over. Otherwise the AI says it is not needed, records the state and continues. Users commit and push when they choose. The AI never commits or pushes by itself | User | User | Decided |
+
+## Entry: Restore rehearsal, runbooks deferred
+**User Input**: "agree to defer for now. how to execute restore rehearsal though? please help"
+**AI Response**: Ran the restore rehearsal myself on a throwaway second stack (project `rehearsal`, ports 8091 and 5433, own volume, deleted at the end; the real stack and its data were not touched). Steps: start, first-run setup, 6 browser tests as sample data, backup, an extra account after the backup, restore over the database with the runbook section 7 commands. Results: 24 audit rows at backup, 26 after the extra changes, 24 after the restore; the extra account was gone; `audit chain OK` before and after a new write; admin sign-in and a new write worked; `finder_app` was still refused on `audit_event` (`permission denied`). Added section 7a to `runbook.md` so the user can repeat it by hand. Marked roll back and rotate secrets as deferred.
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-180 | 2026-12-09 | Roll back and rotate secrets runbooks deferred to the proxy and deploy work | User agreed | User | Decided |
+| A-181 | 2026-12-09 | Restore over the database rehearsed and verified (runbook 7 and 7a). DoD item 4 evidence extended | AI test run | AI | Done |
+
+## Entry: Wave 1 closed, Wave 2 questions, deck update
+**User Input**: "wave1-closeout updated. please list the question need to answer for wave 2. if wave 1 all done, please mark it as close. also, while waiting for wave 2, please update presentation ... as per latest status. also, in the UI mockup html somehow i don't see info about playwright, or pactflow. can you make more info about our end-to-end process in this AIDLC ..."
+**AI Response**: Checked `wave1-closeout.md` section 7: four sign-offs, all Approved 9 Dec 2026. Marked Wave 1 closed: tasks A.1, A.2, B.1, B.2 are [x] in `tasks.md`, close-out status set to APPROVED, state file updated. Wrote `aidlc-docs/construction/wave2-questions.md`: 12 blocker questions (Loki access V-01, network route, read-only approval, V-02, V-03, V-04, V-07, RC logs, RQ-05 acceptance request, load limits, due dates, group leads), 6 parameters with defaults, and a list of items not needed yet. Updated `output-docs/Simplified_Log_Finder_Construction_Progress_DRAFT.pptx` with Wave 1 facts (backup kept as ..._before_wave1_update.pptx). The UI mockup HTML update follows in the next entry.
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-182 | 2026-12-09 | Wave 1 (U1) closed on four sign-offs. B.2 closed for the laptop phase under tasks v1.1; deferred items stay on the pre-pilot list | wave1-closeout.md section 7 | Albert Rafer, Michael Christian, Bimas Nugraha, Yosia Alvin | Closed |
+| A-183 | 2026-12-09 | Wave 2 blockers listed in wave2-questions.md; Wave 2 does not start before W2-01 to W2-03 are answered | tasks.md Open Decisions and Gates | AI, user to answer | Open |
+
+## Entry: Progress deck and UI mockup page updated (side quests, A-149)
+**User Input**: (same request as the previous entry)
+**AI Response**: `output-docs/Simplified_Log_Finder_Construction_Progress_DRAFT.pptx`: filled slides 1, 3 to 12 with Wave 1 facts (4 of 15 tasks, CI run #11, 31 of 32 first-run manual cases, 23 contract and browser tests, 57 Go tests, gates table, draft experience slide). Left as placeholders: corrections and re-prompts, requirement gaps raised in Construction, rework, human effort, confidence (N-028), BA, architect and DevOps examples, demo date. Fixed a broken "·" character and the footer. Checked slides by exporting images. Backup: `..._before_wave1_update.pptx`. `output-docs/Simplified_Log_Finder_UI_Mockup_and_Flows_DRAFT.html`: added tab 6 "How we build it (AI-DLC)": Inception stages, the Construction cycle, where decisions live, nine test layers, PactFlow and Playwright explained, the TC-27 story, CI pipeline, the N-037 change from start to finish, working agreements, status board, first-day checklist, glossary. Opened in a browser: tab switching works, no script errors. Backup: `..._before_process_tab.html`. These are side quests and do not change specs, decisions, gates or tasks.

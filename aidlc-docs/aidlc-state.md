@@ -62,7 +62,7 @@
 - [ ] Construction (not started; unblocked by the gate; Wave 1 (U1) starts when the Developers confirm the stack, H-04; no application code written during Inception)
 
 ## Current Status
-**Phase**: Inception complete; Construction ready to start
+**Phase**: Construction. Wave 1 (U1) closed 9 Dec 2026; Wave 2 (U2) waiting for its gates
 **Status**: Human Review Gate approved 2026-11-26 (A-144). All five stages approved. Next: confirm the stack with the Developers (H-04), then run Wave 1 (U1) per `tasks.md`. Open gates: V-01 Loki access (before Wave 2), V-10 masked log sample (before Wave 3), D-03, retention values; human effort and confidence not yet recorded (N-028)
 **Last Updated**: 2026-11-26 (gate approved)
 
@@ -121,3 +121,12 @@
 
 ### Update (A-179): Wave 1 close-out draft
 - `construction/wave1-closeout.md` drafted. Open: CI e2e confirmation, restore rehearsal, owner and QA review, decisions in section 5. Do not start Wave 2.
+
+### Update (A-162, A-174, A-176 decided)
+- Setup commands kept (review before pilot). npm audit accepted (upgrade before pilot). Rule A-176: commit and push is flagged only when it is needed; otherwise optional for the user(s).
+
+### Update (A-180, A-181): Restore rehearsal done
+- Restore rehearsed on a throwaway stack (runbook 7a). Roll back and rotate secrets deferred. Wave 1 now waits only for review and sign-off by Albert, Michael and QA, then the user's approval (wave1-closeout.md section 7).
+
+### Update (A-182): Wave 1 CLOSED 2026-12-09
+- Four sign-offs in wave1-closeout.md (Albert Rafer, Michael Christian, Bimas Nugraha, Yosia Alvin). tasks A.1, A.2, B.1, B.2 marked done (laptop scope, v1.1). Next: Wave 2 (Loki spike and manual filters). Questions to answer first: aidlc-docs/construction/wave2-questions.md (W2-01 to W2-12). Do not start Wave 2 work before W2-01 to W2-03 are answered.
