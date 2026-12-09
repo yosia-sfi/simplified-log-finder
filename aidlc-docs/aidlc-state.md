@@ -109,3 +109,9 @@
 
 ### Update (A-173): Log-hygiene test
 - CI run #8 green incl. PactFlow can-i-deploy. Log-hygiene test now covers all routes. Open for Wave 1: E2E tests, N-037, N-039, restore rehearsal, close-out.
+
+### Update (A-174 to A-176): npm audit, cadence, parallel heads-up
+- N-039: all 12 findings are dev tools only; accepted for laptop phase, upgrade before pilot. Standing rule A-175: each step ends with a Parallel heads-up. Cadence A-176 proposed.
+
+### Update (A-177): E2E tests
+- Playwright E2E (6 tests) pass locally; CI job e2e added, not yet run on GitHub. Open for Wave 1: confirm e2e CI, N-037, restore rehearsal, close-out.

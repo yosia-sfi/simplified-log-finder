@@ -788,3 +788,19 @@ N-012 closed: requirements.md status line updated to Approved 2026-11-25.
 | ID | Date | Decision | Rationale / source | Who decided | Status |
 |---|---|---|---|---|---|
 | A-173 | 2026-12-09 | Log-hygiene test covers every registered route (N-035 item 6 closed for Wave 1). It enumerates routes at run time, so new routes are covered automatically. Limit: it checks the finder's own log output only, not Postgres or Docker logs | AI | AI | Done |
+
+## Entry: npm audit review (N-039), commit cadence, parallel-work heads-up
+**User Input**: "all green, please continue. and please inform me below: 1. whether i need to commit & push every step we doing here? or can i just commit push at the end of the wave? 2. also, through out the construction phase onwards, please give me a heads up if there's any activities can be done parallel in different laptops."
+**AI Response**: Reviewed `npm audit` for `frontend`: 12 findings (2 critical, 4 high, 6 moderate). Every flagged package comes from `vitest`, `vite`, `@pact-foundation/pact` and their dependencies, all in `devDependencies`. The runtime dependencies (react, TanStack, tailwind-merge and similar) have none, and `npm audit --omit=dev` printed nothing. The advisories describe attacks on a running dev server, the Vitest UI or test workers, which matter on developer laptops, not in the built site. Fixing needs major upgrades (vitest 5, pact 17). Answered the commit and parallel-work questions.
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-174 | 2026-12-09 | N-039 accepted as a dev-only risk for the laptop phase. Mitigation: do not run `vite` dev server or Vitest UI on a shared or public network; do not open untrusted pages while one is running. Revisit: upgrade vitest and pact before the pilot-start gate, and add `npm audit --omit=dev` to CI | AI proposal, user to confirm | AI | Proposed |
+| A-175 | 2026-12-09 | Standing rule (user request): at every step the AI gives a "Parallel heads-up": which open activities can be done on different laptops at the same time, who could do them, and what they must not touch | User | User | Decided |
+| A-176 | 2026-12-09 | Commit and push cadence (AI recommendation, user to confirm): commit after each step that is green locally; push at least at the end of each work session and after any change to tests, CI or contracts; never wait for the end of a wave | AI | AI | Proposed |
+
+## Entry: Browser E2E tests (Wave 1, DoD item 3)
+**User Input**: "Yes, follow all recommendation. and give me reminder also, what is CI?"
+**AI Response**: Added Playwright (`@playwright/test`, dev dependency) with `frontend/playwright.config.ts` and `frontend/e2e/u1.e2e.ts` (6 tests: generic sign-in refusal, anonymous redirect, account create/duplicate/short password, grant and revoke, non-admin denied on four admin pages, disable and enable, Back after sign-out, Source_Binding starts disabled and secret refused, audit log has no gaps). `npm run test:e2e`. Typecheck covers the e2e folder. Added CI job `e2e` that starts the Compose stack, runs first-run setup and the tests, and uploads the report on failure. Added section 8 to the manual test guide. Run locally against the user's stack: 6 passed. Not done: a mutation check that reverts the TC-27 fix to see test 3 fail (needs a Docker rebuild); the CI job has not run on GitHub yet.
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-177 | 2026-12-09 | Playwright adopted for E2E (user approved). Tests use element ids where the top bar repeats a label, create unique accounts per run, and grant the admin one Environment first because the Sources page needs a Project in the session | AI, user approval | AI, User | Done locally; CI pending |

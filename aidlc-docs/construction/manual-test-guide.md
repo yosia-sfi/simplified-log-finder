@@ -167,3 +167,15 @@ Known gaps (not failures): the Sources approval form asks for an account id; the
 If you see something not listed, send the last 30 lines of `docker compose --env-file finder.env logs finder` (remove passwords) and a screenshot to the team chat.
 
 Day-to-day start, stop, backup and restore commands: see `runbook.md` in this folder.
+
+## 8. Automated browser tests (optional, needs Node 22)
+They click through the real site the way a person would (sign-in, accounts, access, Sources, audit, Back button after sign-out). They create their own accounts with unique names, so you can run them on your stack as often as you like.
+```powershell
+cd frontend
+npm ci                                  # once
+npx playwright install chromium         # once, downloads about 150 MB
+$env:E2E_ADMIN_USER = "admin"           # FINDER_BOOTSTRAP_ADMIN_USER from deploy/finder.env
+$env:E2E_ADMIN_PASSWORD = "<your admin password>"   # never commit or paste it into chat
+npm run test:e2e
+```
+The stack must be running with first-run setup done (section 4, including `role add admin - pm`). Expected: `6 passed`. After a failure, open the report with `npx playwright show-report`. CI runs the same tests on every push (job `e2e`).

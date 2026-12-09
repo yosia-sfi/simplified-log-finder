@@ -53,6 +53,68 @@ jobs:
           name: pacts
           path: frontend/pacts/*.json
 
+  e2e:
+    # Browser tests (Playwright) against the real stack: finder + PostgreSQL from deploy/docker-compose.yml.
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create a throwaway finder.env
+        working-directory: deploy
+        run: |
+          {
+            echo "POSTGRES_DB=finder"
+            echo "POSTGRES_USER=finder"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 12)"
+            echo "APP_DB_PASSWORD=$(openssl rand -hex 12)"
+            echo "FINDER_PORT=8090"
+            echo "FINDER_BOOTSTRAP_ADMIN_USER=admin"
+            echo "FINDER_BOOTSTRAP_ADMIN_PASSWORD=$(openssl rand -hex 8)"
+            echo "FINDER_COOKIE_SECURE=false"
+          } > finder.env
+      - name: Start the stack
+        working-directory: deploy
+        run: |
+          docker compose --env-file finder.env up -d --build
+          for i in $(seq 1 60); do
+            curl -fs http://127.0.0.1:8090/readyz && break
+            sleep 2
+          done
+          curl -fs http://127.0.0.1:8090/readyz
+      - name: First-run setup
+        working-directory: deploy
+        run: |
+          docker compose --env-file finder.env exec -T finder /finder project add bcas "BCAS" uat rc
+          docker compose --env-file finder.env exec -T finder /finder role add admin bcas access_admin
+          docker compose --env-file finder.env exec -T finder /finder role add admin - pm
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install packages and the browser
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Run the browser tests
+        working-directory: frontend
+        run: |
+          set -a
+          . ../deploy/finder.env
+          set +a
+          E2E_ADMIN_USER="$FINDER_BOOTSTRAP_ADMIN_USER" E2E_ADMIN_PASSWORD="$FINDER_BOOTSTRAP_ADMIN_PASSWORD" npm run test:e2e
+      - name: Stack logs on failure
+        if: failure()
+        working-directory: deploy
+        run: docker compose --env-file finder.env logs --tail 100 finder
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-report
+          path: |
+            frontend/playwright-report
+            frontend/e2e-results
   provider-verify:
     # Replays the frontend's pact against the real backend handlers (Pact provider verification, A.2).
     needs: [frontend]
