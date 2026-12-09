@@ -22,6 +22,7 @@ const sessionBody = {
     environments: eachLike({ name: string("uat"), state: string("available") }),
   }),
   csrf_token: string("csrf-token-value"),
+  admin: { access: boolean(false), audit: boolean(false) },
 };
 
 describe("U1 contract", () => {

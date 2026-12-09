@@ -804,3 +804,17 @@ N-012 closed: requirements.md status line updated to Approved 2026-11-25.
 | ID | Date | Decision | Rationale / source | Who decided | Status |
 |---|---|---|---|---|---|
 | A-177 | 2026-12-09 | Playwright adopted for E2E (user approved). Tests use element ids where the top bar repeats a label, create unique accounts per run, and grant the admin one Environment first because the Sources page needs a Project in the session | AI, user approval | AI, User | Done locally; CI pending |
+
+## Entry: N-037 admin links hidden from non-admins
+**User Input**: "please continue"
+**AI Response**: Session response (sign-in and `GET /api/v1/session`) now carries `admin: {access, audit}` (access_admin on any Project; global pm or system_architect). The menu in `Layout.tsx` shows Accounts, Access and Sources only when `admin.access`, and Audit only when `admin.audit`. Server checks are unchanged. Updated `backend/openapi/finder.yaml`, the Pact session body (consumer and provider verified, 17 of 17), Go tests (`session_admin_test.go`: roles map to flags; hidden links are still refused by the server), and the E2E test (plain account sees no admin links; admin sees all four). Rebuilt the local stack and ran the E2E tests: 6 passed. Guide: TC-03 precondition made explicit, TC-13 requires a real sign-in, new TC-33.
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-178 | 2026-12-09 | N-037 closed. Added an additive field to the Session contract (new field, so existing consumers keep working). Menu visibility is a convenience; authorization stays on the server (default deny) | AI recommendation, user asked to continue | AI | Done locally; CI pending |
+
+## Entry: Wave 1 close-out draft
+**User Input**: "Continue"
+**AI Response**: GitHub CLI is not signed in and the last commit (admin links) was not pushed yet, so CI status could not be read from here. Wrote `aidlc-docs/construction/wave1-closeout.md`: U1 acceptance criteria against evidence, Definition of Done items 1 to 8, test counts (57 Go tests, 17 Pact, 6 E2E, 33 manual cases), deviations from the plan, open items with a column for what can run in parallel, and a sign-off table. DoD items 3 (CI e2e) and 7 (owner and QA review) are open. Wave 1 is not approved.
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-179 | 2026-12-09 | Close-out evidence drafted; approval needs the sign-offs in section 7. `design.md` should record the Session `admin` field at the next amendment | AI | AI | Draft, awaiting review |

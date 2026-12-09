@@ -93,6 +93,14 @@ test("admin manages an account and its access end to end", async ({ browser }) =
   await changeGrant(admin, name, "Grant");
   await user.reload();
   await expect(user.locator("#project")).toContainText("BCAS");
+  // The menu shows no admin links to a plain account, and shows them to the admin.
+  for (const link of ["Accounts", "Access", "Sources", "Audit"]) {
+    await expect(user.getByRole("link", { name: link })).toHaveCount(0);
+  }
+  await expect(user.getByRole("link", { name: "Search" })).toBeVisible();
+  for (const link of ["Accounts", "Access", "Sources", "Audit"]) {
+    await expect(admin.getByRole("link", { name: link })).toBeVisible();
+  }
   for (const path of ["/admin/users", "/admin/grants", "/admin/bindings", "/audit"]) {
     await user.goto(path);
     await expect(user.getByText(denied)).toBeVisible();

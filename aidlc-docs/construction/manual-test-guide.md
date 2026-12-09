@@ -83,7 +83,7 @@ Record the result of each case in section 7. "Private window" means a second bro
 |---|---|---|
 | TC-01 | Open `http://127.0.0.1:8090/readyz` | `{"status":"ready"}` |
 | TC-02 | Sign in with a wrong password | "Username or password is incorrect." The same message for an unknown username |
-| TC-03 | Sign in as the admin | Page "Your access" says you have no Project access yet. The top bar has no Project switcher |
+| TC-03 | Sign in as the admin on a **new** database (right after section 4, before TC-04). If the admin already has a grant, use `down -v` and redo sections 3 and 4 first | Page "Your access" says you have no Project access yet. The top bar has no Project switcher. The menu shows Search, Accounts, Access, Sources and Audit |
 | TC-04 | Access: Project `bcas`, Environment `uat`, Account `admin`, Right "Search this Environment", Grant. Reload | "Access granted." The page lists BCAS: UAT. The top bar shows BCAS and UAT switchers |
 | TC-05 | Accounts: add `tester1` with a short password, for example `short` | Refused (12 characters or more required) |
 | TC-06 | Accounts: add `tester1` with a password of 12+ characters | `tester1` is listed as Active. Adding the same name again shows "That username is already taken." |
@@ -93,7 +93,7 @@ Record the result of each case in section 7. "Private window" means a second bro
 | TC-10 | As admin, Access: revoke `tester1` bcas / `uat` (Revoke button). In the private window, reload | `tester1` is back to no access, on the next request |
 | TC-11 | As admin, Accounts: Disable `tester1`. In the private window, reload any page | The window returns to the sign-in page |
 | TC-12 | Sign in again as `tester1` | Refused: "This account is disabled." |
-| TC-13 | Accounts: Enable `tester1` | Status Active. Sign-in works again |
+| TC-13 | Accounts: Enable `tester1`. In the private window sign in as `tester1` again | Status Active. Sign-in works again. Write down that you really signed in (the first test run only recorded the status change) |
 | TC-14 | Sources: add a binding. Environment `uat`, Kind Loki, Endpoint `http://loki.example:3100`, Authentication Bearer token, Secret name `FINDER_LOKI_UAT_TOKEN`, Selectors `{}` | Binding listed as Disabled. Enable is greyed out |
 | TC-15 | Sources: add another binding with Secret name `Bearer abc123` | Refused (a secret name must be a name, not the secret) |
 | TC-16 | Sources: try an Endpoint with a password in it, `https://user:pw@loki.example` | Refused |
@@ -113,6 +113,7 @@ Record the result of each case in section 7. "Private window" means a second bro
 | TC-30 | With admin holding uat and rc grants, uat binding enabled and no rc binding, look at the top bar | `UAT` available, `RC (not available)` |
 | TC-31 | Run `DELETE FROM audit_event` as the `finder_app` database role | `permission denied for table audit_event` |
 | TC-32 | Call `GET /api/v1/projects` and `GET /api/v1/audit` without a session cookie | HTTP 401 |
+| TC-33 | Sign in as `tester1` (not an admin) with a grant. Look at the menu. Then type `/admin/grants` in the address bar | The menu shows only Search. No Accounts, Access, Sources or Audit links. The typed address still shows "You do not have access to this." (the server checks the role, the menu is only a convenience) |
 
 Direct API call for TC-25 and TC-27. Run in PowerShell on the laptop. Replace the password:
 
@@ -179,3 +180,5 @@ $env:E2E_ADMIN_PASSWORD = "<your admin password>"   # never commit or paste it i
 npm run test:e2e
 ```
 The stack must be running with first-run setup done (section 4, including `role add admin - pm`). Expected: `6 passed`. After a failure, open the report with `npx playwright show-report`. CI runs the same tests on every push (job `e2e`).
+
+Each run leaves one account named `e2e-<number>` (password in `frontend/e2e/u1.e2e.ts`, test data only) and a few Source_Binding rows for `uat` that stay disabled. Disable the accounts on Accounts when you are done. Do not run these tests against a stack that real users share.

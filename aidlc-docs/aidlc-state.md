@@ -115,3 +115,9 @@
 
 ### Update (A-177): E2E tests
 - Playwright E2E (6 tests) pass locally; CI job e2e added, not yet run on GitHub. Open for Wave 1: confirm e2e CI, N-037, restore rehearsal, close-out.
+
+### Update (A-178): N-037 closed
+- Admin links are hidden from non-admins (session carries admin.access and admin.audit). Open for Wave 1: confirm CI e2e job, restore rehearsal, close-out.
+
+### Update (A-179): Wave 1 close-out draft
+- `construction/wave1-closeout.md` drafted. Open: CI e2e confirmation, restore rehearsal, owner and QA review, decisions in section 5. Do not start Wave 2.

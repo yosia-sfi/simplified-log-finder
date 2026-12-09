@@ -73,8 +73,15 @@ components:
       properties: { username: { type: string }, password: { type: string } }
     Session:
       type: object
-      required: [user, projects, csrf_token]
+      required: [user, projects, csrf_token, admin]
       properties:
         user: { type: object, properties: { id: { type: string }, username: { type: string } } }
         projects: { type: array, items: { type: object } }
         csrf_token: { type: string }
+        admin:
+          description: Which admin screens the account may open. Only for showing or hiding menu links; every endpoint still checks the role itself.
+          type: object
+          required: [access, audit]
+          properties:
+            access: { type: boolean, description: "access_admin on any Project: Accounts, Access, Sources" }
+            audit: { type: boolean, description: "global pm or system_architect: Audit" }

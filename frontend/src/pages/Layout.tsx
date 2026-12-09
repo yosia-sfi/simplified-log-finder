@@ -45,10 +45,14 @@ export function Layout() {
         <span className="font-semibold text-brand">Simplified Log Finder</span>
         <nav className="flex gap-1" aria-label="Main">
           <Link to="/" className={link}><Search size={14} /> Search</Link>
-          <Link to="/admin/users" className={link}><UsersIcon size={14} /> Accounts</Link>
-          <Link to="/admin/grants" className={link}><Shield size={14} /> Access</Link>
-          <Link to="/admin/bindings" className={link}><Database size={14} /> Sources</Link>
-          <Link to="/audit" className={link}><ScrollText size={14} /> Audit</Link>
+          {session?.admin.access && (
+            <>
+              <Link to="/admin/users" className={link}><UsersIcon size={14} /> Accounts</Link>
+              <Link to="/admin/grants" className={link}><Shield size={14} /> Access</Link>
+              <Link to="/admin/bindings" className={link}><Database size={14} /> Sources</Link>
+            </>
+          )}
+          {session?.admin.audit && <Link to="/audit" className={link}><ScrollText size={14} /> Audit</Link>}
         </nav>
         <div className="ml-auto flex items-center gap-2">
           {session && session.projects.length > 0 && (

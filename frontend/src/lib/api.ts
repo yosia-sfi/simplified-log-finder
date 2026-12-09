@@ -7,6 +7,8 @@ export type SessionInfo = {
   user: { id: string; username: string };
   projects: ProjectView[];
   csrf_token: string;
+  // Which admin links to show. A convenience only: the server checks the role on every call.
+  admin: { access: boolean; audit: boolean };
 };
 export type AdminUser = { id: string; username: string; disabled: boolean };
 export type GrantKind = "membership" | "unmask";

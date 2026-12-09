@@ -109,6 +109,14 @@ type sessionResp struct {
 	User      userResp             `json:"user"`
 	Projects  []access.ProjectView `json:"projects"`
 	CSRFToken string               `json:"csrf_token"`
+	Admin     adminView            `json:"admin"`
+}
+
+// adminView tells the browser which admin links to show. It is a convenience only: every admin
+// endpoint still authorizes the request itself (default deny).
+type adminView struct {
+	Access bool `json:"access"` // access_admin on any Project
+	Audit  bool `json:"audit"`  // global pm or system_architect
 }
 
 type userResp struct {
@@ -164,7 +172,21 @@ func (d Deps) writeSession(c echo.Context, id, username, csrf string) error {
 	if projects == nil {
 		projects = []access.ProjectView{}
 	}
-	return c.JSON(http.StatusOK, sessionResp{User: userResp{ID: id, Username: username}, Projects: projects, CSRFToken: csrf})
+	ctx := c.Request().Context()
+	var adm adminView
+	if adm.Access, err = d.Grants.HasAnyProjectRole(ctx, id, "access_admin"); err != nil {
+		return err
+	}
+	pm, err := d.Grants.HasGlobalRole(ctx, id, "pm")
+	if err != nil {
+		return err
+	}
+	sa, err := d.Grants.HasGlobalRole(ctx, id, "system_architect")
+	if err != nil {
+		return err
+	}
+	adm.Audit = pm || sa
+	return c.JSON(http.StatusOK, sessionResp{User: userResp{ID: id, Username: username}, Projects: projects, CSRFToken: csrf, Admin: adm})
 }
 
 func (d Deps) currentSession(c echo.Context) error {
