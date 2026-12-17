@@ -2,4 +2,6 @@ node_modules/
 dist/
 pacts/
 e2e-results/
+e2e-results-mocked/
 playwright-report/
+playwright-report-mocked/

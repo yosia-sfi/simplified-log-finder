@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Database, LogOut, ScrollText, Search, Shield, Users as UsersIcon } from "lucide-react";
+import { Database, LogOut, ScrollText, Search, Shield, Tags, Users as UsersIcon } from "lucide-react";
 import { api, setCsrf } from "@/lib/session";
 import { loadSelection, saveSelection, useSession, type Selection } from "@/lib/useSession";
 import { Button } from "@/components/ui/button";
@@ -52,6 +52,7 @@ export function Layout() {
               <Link to="/admin/bindings" className={link}><Database size={14} /> Sources</Link>
             </>
           )}
+          {session?.admin.identifiers && <Link to="/admin/identifiers" className={link}><Tags size={14} /> Identifiers</Link>}
           {session?.admin.audit && <Link to="/audit" className={link}><ScrollText size={14} /> Audit</Link>}
         </nav>
         <div className="ml-auto flex items-center gap-2">

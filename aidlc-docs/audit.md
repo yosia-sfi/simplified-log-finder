@@ -923,3 +923,14 @@ N-012 closed: requirements.md status line updated to Approved 2026-11-25.
 |---|---|---|---|---|---|
 | A-195 | 2026-12-17 | Wave 2 parallel plan approved, including per-group log files on branches and the contract-first step 0 and backend skeleton step 1 (closes N-045) | User approval | Yosia Alvin | Approved |
 | A-196 | 2026-12-17 | Contingency: Wave 2 can run on one laptop with two worktrees and the same branches and logs; push each branch at the end of every working day in two-laptop mode | User request | Yosia Alvin | Approved |
+
+## Entry: Checks on main after the frontend push
+**User Input**: "frontend already push their changes to main. what can i do to test?"
+**AI Response**: Fetched origin; local main already at b0264f9. Ran on this laptop: typecheck clean; 36 of 36 Pact consumer tests (17 Wave 1 + 19 new); 10 of 10 mocked browser tests; `vite build` ok; rebuilt the stack and ran the 6 Wave 1 browser tests: 6 of 6 pass. Backend: `go test ./...` fails only in `TestProviderVerifiesFrontendPact`: 17 of 36 interactions pass, 19 fail (provider states without setup, and the validate, search and identifier endpoints return 404). The real backend has no Wave 2 endpoints yet (HTTP 404). The contract document is still PROPOSED with an empty sign-off table.
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| N-046 | 2026-12-17 | Main has a red `provider-verify` job until Albert's Step 1 (expected, plan 1.3.4). Backend verifier must also learn the matcher kinds the new contract uses; contract sign-off (amendments F-1, F-2, F-4, F-5, F-7, F-10) not yet on GitHub | AI check | AI | Open |
+
+## Entry: provider-verify red on main (CI run #18)
+**User Input**: "there's error in Provider Verify" (screenshot: run #18 'Merge branch wave2-frontend', provider-verify failed, pact-publish and pact-verification skipped)
+**AI Response**: Confirmed this is the expected failure from N-046: the same 19 interactions I reproduced locally (17 pass, 19 fail). Cause: the backend has no validate, search or Identifier_Mapping endpoints, no setup for 10 new provider states, and its verifier does not understand the `regex` matcher the new contract uses 19 times. Wrote `aidlc-docs/construction/wave2-step1-todo.md` for Albert with the exact list. No code changed.
