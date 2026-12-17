@@ -24,8 +24,12 @@ import (
 	"github.com/yosia-sfi/simplified-log-finder/backend/internal/api"
 	"github.com/yosia-sfi/simplified-log-finder/backend/internal/audit"
 	"github.com/yosia-sfi/simplified-log-finder/backend/internal/binding"
+	"github.com/yosia-sfi/simplified-log-finder/backend/internal/config"
+	"github.com/yosia-sfi/simplified-log-finder/backend/internal/connector"
 	"github.com/yosia-sfi/simplified-log-finder/backend/internal/db"
+	"github.com/yosia-sfi/simplified-log-finder/backend/internal/identifier"
 	"github.com/yosia-sfi/simplified-log-finder/backend/internal/logging"
+	"github.com/yosia-sfi/simplified-log-finder/backend/internal/query"
 	"github.com/yosia-sfi/simplified-log-finder/backend/migrations"
 )
 
@@ -230,6 +234,16 @@ func serve(ctx context.Context, log *slog.Logger) error {
 	users := access.NewPGUsers(pool)
 	grants := access.NewPGGrants(pool)
 	auditLog := audit.New(audit.NewPGStore(pool))
+
+	// The real Loki connector arrives in Step 2. On the laptop phase FINDER_FAKE_SOURCE=1 wires a
+	// fake Source with dummy lines; otherwise the search endpoint reports the Source as not
+	// available (a clear error, never a crash).
+	var searchConn connector.Connector
+	if os.Getenv("FINDER_FAKE_SOURCE") == "1" {
+		searchConn = connector.NewFake()
+		log.Info("search source", "fake", true)
+	}
+
 	deps := api.Deps{
 		Users:             users,
 		Sessions:          access.NewSessions(access.NewPGSessionStore(pool), grants, idle),
@@ -237,6 +251,10 @@ func serve(ctx context.Context, log *slog.Logger) error {
 		GrantAdmin:        access.NewPGGrantAdmin(pool),
 		Audit:             auditLog,
 		Bindings:          api.NewBindingService(binding.NewPGStore(pool), auditLog),
+		Identifiers:       api.NewIdentifierService(identifier.NewPGStore(pool), auditLog),
+		Search:            query.NewService(searchConn, query.DefaultCap),
+		History:           query.NewPGHistory(pool),
+		Params:            api.NewConfigParams(config.NewPGStore(pool)),
 		ArgonParams:       ap,
 		CookieSecure:      env("FINDER_COOKIE_SECURE", "true") != "false",
 		SigninFailureWait: failWait,
