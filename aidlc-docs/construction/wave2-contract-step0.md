@@ -153,8 +153,8 @@ Decision: __________________  (Albert + Michael)
 
 | Role | Name | Agreed | Date |
 |---|---|---|---|
-| Group C (backend) | Albert Rafer | ☐ | |
-| Group D (frontend) | Michael Christian | ☐ | |
+| Group C (backend) | Albert Rafer | agreed | 16 Dec|
+| Group D (frontend) | Michael Christian | agreed | 16 Dec|
 
 Once both agree, Albert writes Step 1 (OpenAPI + handlers with the fake connector + provider states)
 and merges to `main`; the frontend contract can then be verified. Any later change to this contract is

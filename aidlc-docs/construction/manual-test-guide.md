@@ -72,7 +72,9 @@ Replace `admin` if you changed `FINDER_BOOTSTRAP_ADMIN_USER`:
 docker compose --env-file finder.env exec finder /finder project add bcas "BCAS" uat rc
 docker compose --env-file finder.env exec finder /finder role add admin bcas access_admin
 docker compose --env-file finder.env exec finder /finder role add admin - pm
+docker compose --env-file finder.env exec finder /finder role add admin bcas business_admin
 ```
+The last line (Wave 2) lets `admin` open the Identifier_Mapping screen. Search needs a source; until the real Loki is set up (Wave 3) the finder must be started with `FINDER_FAKE_SOURCE=1` to get dummy lines, and `deploy/docker-compose.yml` does not pass it yet.
 Then open `http://127.0.0.1:8090` (or your `FINDER_PORT`) and sign in.
 
 ## 5. Manual test script (Wave 1)
@@ -114,6 +116,19 @@ Record the result of each case in section 7. "Private window" means a second bro
 | TC-31 | Run `DELETE FROM audit_event` as the `finder_app` database role | `permission denied for table audit_event` |
 | TC-32 | Call `GET /api/v1/projects` and `GET /api/v1/audit` without a session cookie | HTTP 401 |
 | TC-33 | Sign in as `tester1` (not an admin) with a grant. Look at the menu. Then type `/admin/grants` in the address bar | The menu shows only Search. No Accounts, Access, Sources or Audit links. The typed address still shows "You do not have access to this." (the server checks the role, the menu is only a convenience) |
+
+### 5b. Manual test script (Wave 2, no real Loki needed)
+
+Written from the contract and the browser tests. Bimas may adjust the exact wording. Cases that need a real source (lines found for a real transaction) wait for the Wave 3 gate G3-2.
+
+| ID | Steps | Expected result |
+|---|---|---|
+| TC-34 | Sign in as `admin` (has `business_admin` on `bcas`). Look at the menu | An Identifiers link is shown |
+| TC-35 | Sign in as `tester1` (no `business_admin`). Look at the menu, then type `/admin/identifiers` in the address bar | No Identifiers link. The typed address shows "You do not have access to this." |
+| TC-36 | As `admin`, open Identifiers. Add an identifier type with an invalid pattern, for example `(` | The form refuses it and says the pattern is not valid. Nothing is saved |
+| TC-37 | On the search screen, choose Environment `uat`, identifier type CIF, value `abc`, a time, then Search | The value is refused before any search runs, and the message names the expected format |
+| TC-38 | Same screen, valid CIF `0000000001`, a vague time (only a time of day, no window), then Search | A confirmation shows the proposed window in WIB. No search runs until you confirm. Cancel runs nothing |
+| TC-39 | Start the finder **without** `FINDER_FAKE_SOURCE=1` and with no enabled Source_Binding. Run a valid search with an exact time | The result names the Source that is not available or not set up. It is never shown as "nothing found" |
 
 Direct API call for TC-25 and TC-27. Run in PowerShell on the laptop. Replace the password:
 

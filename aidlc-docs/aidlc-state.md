@@ -148,3 +148,9 @@
 
 ### Update (N-047): Wave 2 status (2026-12-17)
 - Backend steps 0 to 2 and frontend D.1 merged. Contract replay 25 of 36. Spike C.1 and the real connector wait for the UAT token (W2-20). Full list: aidlc-docs/construction/wave2-remaining.md.
+
+### Update (A-197, A-198, N-048): Wave 2 close-out prepared (2026-12-18)
+- PR #3 (wave2-backend) merged; CI run #24 on main green on all six jobs. Contract replay 36 of 36. C.2 and D.1 ticked in `tasks.md`; C.1 stays open: its live part moved to Wave 3 gates G3-1 and G3-2 (token W2-20 not delivered). Close-out draft: `construction/wave2-closeout.md`. Waiting for Bimas to run TC-34 to TC-39 and for the four sign-offs. Wave 2 is not yet marked closed.
+
+### Update (A-199): Wave 2 CLOSED 2026-12-18
+- Four sign-offs in wave2-closeout.md (Albert Rafer, Michael Christian, Bimas Nugraha, Yosia Alvin). TC-34 to TC-39 run by the team. Carried into Wave 3: G3-1 live Loki spike and UAT Source_Binding (needs W2-20 token), G3-2 QA acceptance on real Loki, G3-3 V-10 masked sample, G3-4 seeded "Transfer H2H" entry and W2-26. C.1 stays open in `tasks.md` until G3-1. Next: Wave 3 (U3 Simplified and raw view); do G3-1 before Group E starts the parser.

@@ -108,16 +108,17 @@ Settled for this phase: CI is GitHub Actions on `https://github.com/yosia-sfi/si
 #### Group C: backend
 
 - [ ] C.1 Loki spike
+  - **Status 18 Dec 2026 (A-197):** code part done (real Loki connector, secret reading, spike helper `backend/cmd/lokispike`). **Live part moved to Wave 3 gate G3-1** because the UAT Grafana token (W2-20) has not arrived. Leave this box open until G3-1 is done.
   - Run the §6 checklist (V-01) and the API checks V-02, V-03, V-04 and V-07 from the finder host against the BCAS UAT Loki with the approved read-only access; decide the multi-value query form and `loki_direction`; record the results; amend `design.md` through a versioned change entry and an audit row; update the parameter proposals.
   - _Requirements: 21 (design: DD-01, DD-04, DD-05, DD-06; V-01..V-04, V-07)_
-- [ ] C.2 Query builder, Loki connector and search API
+- [x] C.2 Query builder, Loki connector and search API
   - Filter_Set model and validator; WIB and UTC conversion; window rules (exact, approximate, vague, no date, Max_Range); template registry and renderer with binding injection and escaped values; binding guard; Loki connector (read-only, timeout, concurrency, retention message); Source_Binding approval flow; Identifier_Mapping API; search API with confirmation, Result_Cap, "nothing found", partial results, multi-value labels.
   - Test-first: properties P-a, P-d, P-e, P-f.
   - _Requirements: 4, 6, 7, 8, 9, 12, 14, 21_
 
 #### Group D: frontend
 
-- [ ] D.1 Manual filter UI
+- [x] D.1 Manual filter UI
   - Filter chips (time, Environment, identifier type and value including several values, feature, error code); confirmation of vague windows; Identifier_Mapping screen for the business-configuration role; results list with TanStack Virtual; "nothing found", partial and over-limit states; Pact consumer tests for the search endpoints; E2E for the RQ-05 path against a Pact-mocked backend.
   - _Requirements: 6, 7, 8, 9, 12, 14_
 

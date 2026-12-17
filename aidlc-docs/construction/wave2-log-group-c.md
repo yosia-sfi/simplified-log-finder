@@ -230,3 +230,11 @@ address. Token comes from the env var named by `-token-env`.
 `$env:BCAS_UAT_GRAFANA_TOKEN='<token>'; go run ./cmd/lokispike -base https://grafana-bcas-dev.soluix.ai/api/datasources/proxy/uid/cf0lz11739b7ke -token-env BCAS_UAT_GRAFANA_TOKEN -label app`
 
 ---
+
+## C-0009 — Scope change: live Loki check moves to Wave 3
+**Timestamp**: 2026-12-18
+**User Input**: "i want to be able to close Wave 2 with the most possible info that we got. the token currently not available because Hadi is away. can we put that to wave 3 and continue any other things to close wave 2?"
+**AI action**: Drafted `aidlc-docs/construction/wave2-closeout.md`. The live spike, the multi-value and `loki_direction` decision, `design.md` 1.0e, the UAT Source_Binding and the QA acceptance run become Wave 3 gates G3-1 and G3-2. Wave 2 closes as "built and tested against the contract and a fake Loki", not "verified on real logs".
+**Decision**: Approved by the user. `tasks.md` change (C.1 code part ticked, live part open) is made on `main` after the merge.
+
+---
