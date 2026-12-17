@@ -26,7 +26,10 @@ import (
 	"github.com/yosia-sfi/simplified-log-finder/backend/internal/access"
 	"github.com/yosia-sfi/simplified-log-finder/backend/internal/audit"
 	"github.com/yosia-sfi/simplified-log-finder/backend/internal/binding"
+	"github.com/yosia-sfi/simplified-log-finder/backend/internal/connector"
+	"github.com/yosia-sfi/simplified-log-finder/backend/internal/identifier"
 	"github.com/yosia-sfi/simplified-log-finder/backend/internal/logging"
+	"github.com/yosia-sfi/simplified-log-finder/backend/internal/query"
 )
 
 const aliceID = "2f1c8a52-0000-4000-8000-000000000001"
@@ -34,10 +37,14 @@ const aliceID = "2f1c8a52-0000-4000-8000-000000000001"
 // bindingExampleID stands for a Source_Binding id in the pact. The verifier swaps it for the real id.
 const bindingExampleID = "6f5b1c0e-0000-4000-8000-0000000000b1"
 
-// pactWorld is the usual test environment plus the Source_Binding service, so those endpoints are mounted.
+// pactWorld is the usual test environment plus the Wave 1 Source_Binding service and the Wave 2
+// services (identifiers, search with a fake connector, in-memory history), so those endpoints are
+// mounted. Provider states shape fake through its exported fields.
 type pactWorld struct {
 	env
 	bindings *binding.Service
+	fake     *connector.Fake
+	history  *query.MemHistory
 }
 
 func newPactWorld(t *testing.T) pactWorld { return newPactWorldLog(t, &bytes.Buffer{}) }
@@ -48,10 +55,42 @@ func newPactWorldLog(t *testing.T, logOut io.Writer) pactWorld {
 	w := newWorld()
 	al := audit.New(audit.NewMemStore())
 	bs := NewBindingService(binding.NewMemStore("bcas|uat"), al)
+	fake := &connector.Fake{}
+	hist := query.NewMemHistory()
 	s := New(logging.New(logOut, slog.LevelDebug), nil)
 	s.Mount(Deps{Users: w, Sessions: access.NewSessions(w.sessions, w, 30*time.Minute), Grants: w,
-		GrantAdmin: w, Audit: al, Bindings: bs, ArgonParams: fastArgon, CookieSecure: true})
-	return pactWorld{env{w, s, al}, bs}
+		GrantAdmin: w, Audit: al, Bindings: bs,
+		Identifiers: NewIdentifierService(identifier.NewMemStore(), al),
+		Search:      query.NewService(fake, query.DefaultCap), History: hist,
+		ArgonParams: fastArgon, CookieSecure: true})
+	return pactWorld{env{w, s, al}, bs, fake, hist}
+}
+
+// fakeLines builds n placeholder lines for the fake Source in a provider state.
+func fakeLines(n int) []connector.Line {
+	base := time.Date(2026, 11, 20, 8, 0, 33, 0, time.UTC)
+	out := make([]connector.Line, 0, n)
+	for i := 0; i < n; i++ {
+		out = append(out, connector.Line{Time: base.Add(time.Duration(i) * time.Second), Raw: "fake log line"})
+	}
+	return out
+}
+
+// enableLokiBinding creates and approves an enabled Loki Source_Binding for uat in bcas.
+func enableLokiBinding(t *testing.T, pw pactWorld, state string) {
+	t.Helper()
+	ctx := context.Background()
+	b, err := pw.bindings.Create(ctx, "root", "bcas", binding.Binding{
+		Environment: "uat", Kind: "loki", Endpoint: "http://loki.example:3100", AuthType: "bearer",
+		SecretRef: "FINDER_LOKI_UAT_TOKEN", Selectors: json.RawMessage(`{}`), Limits: json.RawMessage(`{}`)})
+	if err != nil {
+		t.Fatalf("state %q: create binding: %v", state, err)
+	}
+	devops, lead, enabled := "6f5b1c0e-0000-4000-8000-0000000000de", "A lead", true
+	if _, err := pw.bindings.Update(ctx, "root", "bcas", b.ID, binding.Patch{
+		ApprovedBy: &devops, ApprovedLead: &lead, Enabled: &enabled}); err != nil {
+		t.Fatalf("state %q: enable binding: %v", state, err)
+	}
 }
 
 type pactFile struct {
@@ -163,6 +202,30 @@ func givenState(t *testing.T, pw pactWorld, state string, cur *client) *client {
 		if err != nil {
 			t.Fatalf("state %q: %v", state, err)
 		}
+		return cur
+	case "alice is signed in with uat membership in bcas":
+		// Wave 2 baseline for search calls: signed-in alice (addAlice already grants uat membership
+		// in bcas) and an enabled Loki Source_Binding for uat.
+		addAlice()
+		enableLokiBinding(t, pw, state)
+		return signedIn("alice", "correct-password-1")
+	case "the loki source returns 3 lines":
+		pw.fake.Lines, pw.fake.MoreAvailable, pw.fake.Err = fakeLines(3), false, nil
+		return cur
+	case "the loki source returns nothing":
+		pw.fake.Lines, pw.fake.MoreAvailable, pw.fake.Err = nil, false, nil
+		return cur
+	case "the loki source returns more than the cap":
+		pw.fake.Lines, pw.fake.MoreAvailable, pw.fake.Err = fakeLines(3), true, nil
+		return cur
+	case "the loki source times out":
+		pw.fake.Lines, pw.fake.MoreAvailable, pw.fake.Err = nil, false, connector.ErrTimeout
+		return cur
+	case "the search window is vague and not confirmed":
+		// The request body carries time.kind=vague without confirmed; no world setup needed.
+		return cur
+	case "the search window is larger than Max_Range":
+		// The request body carries an explicit time.from/time.to span beyond MaxWindowHours.
 		return cur
 	default:
 		t.Fatalf("provider state %q has no setup in pact_test.go; add one", state)

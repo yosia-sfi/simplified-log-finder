@@ -85,3 +85,54 @@ Wrote the contract to `aidlc-docs/construction/wave2-contract-step0.md` with a s
 decision E (E2E data source) is chosen. No application code written yet.
 
 ---
+
+## C-0004 — Step 1 endpoints with a fake connector and provider states
+**Timestamp**: 2026-12-18
+**User Input**: "oke buat" (build Step 1 of Wave 2 Group C per the agreed Step 0 contract and decisions D1–D5)
+**AI action**: Implemented the Wave 2 HTTP boundary as thin handlers backed by a fake log-source
+connector (no real Loki yet) so the frontend contract can be verified. Real search logic (window
+maths, WIB conversion, Loki templates, binding guard) stays in Step 2.
+- New package `internal/identifier` (D1): Store + MemStore + PGStore + Service, per-row CRUD, mirrors
+  `internal/binding`. Admin CRUD endpoints `GET/POST/PATCH /api/v1/admin/projects/{p}/identifiers`
+  (contract A4). Gated by `business_admin` (`access.ActAdminBusiness`), per `internal/access/authorize.go`
+  which lists identifiers under business_admin (dictionary/identifiers/view fields) — not access_admin.
+- New package `internal/query` (D2): FilterSet types, `Resolve` window logic, a thin `Service` that
+  reads from a `connector.Connector`, plus the Search_History store (`MemHistory` + `PGHistory`, D5).
+- New fake connector `internal/connector/fake.go` (D3) returning dummy lines; `ErrBusy`→429,
+  `ErrTimeout`→200 partial. Wired in `cmd/finder/main.go` only when `FINDER_FAKE_SOURCE=1`; otherwise
+  the search reports the Source as not available (clear error, no crash).
+- Handlers `internal/api/search.go` + `internal/api/identifiers.go`: `POST .../filters/validate` (A1),
+  `POST .../searches` (A2), `GET .../searches/history` (A3). Mode accepts `manual` and
+  `natural_language` (D4, provenance label only); other values → 422 invalid_filter. Every run is
+  recorded to history; history returns the caller's own searches newest-first (D5).
+- Error mapping to the contract: 403 access_denied, 409 confirmation_required (vague+unconfirmed),
+  422 window_required / window_too_large (details.max_hours) / missing_filters / invalid_filter,
+  429 source_busy. Over-large windows are detected from an optional explicit `time.from`/`time.to`
+  range (documented backend-tolerated superset of contract B; a single `at` becomes a ±5-min window).
+- New migration `migrations/0003_wave2_identifiers_search_history.sql`: `identifier_mapping` and a
+  dedicated `search_history` table. (0001 already has a richer SEARCH table for the full result model;
+  consolidating is deferred to Step 2 when RESULT_REF / result_count recording lands.)
+- `openapi/finder.yaml` extended with the five new paths and their schemas.
+- `pact_test.go`: added provider states `alice is signed in with uat membership in bcas`,
+  `the loki source returns 3 lines` / `returns nothing` / `returns more than the cap` / `times out`,
+  `the search window is vague and not confirmed`, `the search window is larger than Max_Range`.
+  They compose with the existing Wave 1 states; the provider test still skips when no pact file exists.
+- Unit tests added for the new packages and handlers (table-style, in-memory world); log hygiene kept
+  (no filter values or log content in the finder's own logs).
+
+### Manual test cases (Step 1, fake source)
+- Run finder with `FINDER_FAKE_SOURCE=1`; sign in as a user with membership on an Environment.
+- `POST /api/v1/projects/<p>/searches` with `{environment, mode:"manual", filter_set:{time:{kind:"exact",at:"...+07:00"}}, confirmed:true}` → 200 with `lines` from the fake source, `window_wib`, and a `search_id`.
+- `GET /api/v1/projects/<p>/searches/history` → the search just run appears, newest first.
+- Without `FINDER_FAKE_SOURCE=1` the same search returns 200 with the Source reported `ok:false` and `partial:true` (not a crash).
+- Admin with `business_admin`: `POST .../admin/projects/<p>/identifiers` → 201; missing `type` → 422 invalid_input; PATCH unknown id → 404.
+
+**Verification**: `go vet ./...` clean; `go build ./...` ok; `go test -count=1 ./...` all green
+(access, api, audit, binding, config, identifier, logging, query). `-race` could not run in this
+environment (CGO disabled, no C compiler); the mem stores use a mutex and are race-ready for CI.
+`gofmt` is clean on LF (this Windows checkout is CRLF via autocrlf=true, which flags every file
+including untouched ones; git stores LF). Details in `.agents/tasks/wave2-step1-verification.md`.
+**Decision**: Step 1 complete. Committed to `wave2-backend`. Real Loki connector + window maths are
+Step 2 (C.2). Push/merge (PR #1) stays with the user.
+
+---

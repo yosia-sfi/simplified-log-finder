@@ -12,6 +12,8 @@ import (
 	"github.com/yosia-sfi/simplified-log-finder/backend/internal/access"
 	"github.com/yosia-sfi/simplified-log-finder/backend/internal/audit"
 	"github.com/yosia-sfi/simplified-log-finder/backend/internal/binding"
+	"github.com/yosia-sfi/simplified-log-finder/backend/internal/identifier"
+	"github.com/yosia-sfi/simplified-log-finder/backend/internal/query"
 )
 
 const cookieName = "finder_session"
@@ -24,6 +26,9 @@ type Deps struct {
 	GrantAdmin        access.GrantAdmin
 	Audit             *audit.Log
 	Bindings          *binding.Service
+	Identifiers       *identifier.Service // Wave 2: Identifier_Mapping admin (A4)
+	Search            *query.Service      // Wave 2: search orchestration (A1, A2)
+	History           query.HistoryStore  // Wave 2: own Search_History (A3)
 	ArgonParams       access.ArgonParams
 	CookieSecure      bool
 	SigninFailureWait time.Duration // signin_failure_delay (proposal; parameter)
@@ -45,6 +50,9 @@ func (s *Server) Mount(d Deps) {
 	authed.GET("/session", d.currentSession)
 	authed.DELETE("/session", d.signOut)
 	authed.GET("/projects/:p/environments", d.environments)
+	if d.Search != nil && d.History != nil {
+		d.mountSearch(authed)
+	}
 
 	admin := authed.Group("/admin")
 	admin.GET("/users", d.listUsers)
@@ -54,6 +62,9 @@ func (s *Server) Mount(d Deps) {
 	admin.DELETE("/projects/:p/grants", d.deleteGrant)
 	if d.Bindings != nil {
 		d.mountBindings(admin)
+	}
+	if d.Identifiers != nil {
+		d.mountIdentifiers(admin)
 	}
 
 	authed.GET("/audit", d.auditLog)

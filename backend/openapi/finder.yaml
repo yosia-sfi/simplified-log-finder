@@ -52,6 +52,68 @@ paths:
   /api/v1/admin/projects/{p}/bindings:
     get: { summary: List Source_Bindings (no secrets), responses: { "200": { description: Bindings }, "403": { description: Denied } } }
     post: { summary: Create Source_Binding, responses: { "201": { description: Created }, "403": { description: Denied }, "422": { description: Invalid } } }
+  /api/v1/projects/{p}/filters/validate:
+    post:
+      summary: Validate a manual Filter_Set (no Source call)
+      parameters: [ { name: p, in: path, required: true, schema: { type: string } } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [filter_set], properties: { filter_set: { $ref: "#/components/schemas/FilterSet" } } } } }
+      responses:
+        "200": { description: Validated, content: { application/json: { schema: { type: object, properties: { filter_set: { $ref: "#/components/schemas/FilterSet" }, warnings: { type: array, items: { type: object, properties: { field: { type: string }, message: { type: string } } } } } } } } }
+        "403": { description: Access denied (no content) }
+        "422": { description: invalid_filter, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/projects/{p}/searches:
+    post:
+      summary: Run a confirmed search
+      parameters: [ { name: p, in: path, required: true, schema: { type: string } } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SearchRequest" } } }
+      responses:
+        "200": { description: Search result, content: { application/json: { schema: { $ref: "#/components/schemas/SearchResult" } } } }
+        "403": { description: Access denied (no content) }
+        "409": { description: confirmation_required (vague time not confirmed) }
+        "422": { description: window_required / window_too_large / missing_filters / invalid_filter, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { description: source_busy }
+  /api/v1/projects/{p}/searches/history:
+    get:
+      summary: Own Search_History (newest first)
+      parameters: [ { name: p, in: path, required: true, schema: { type: string } } ]
+      responses:
+        "200": { description: History, content: { application/json: { schema: { type: array, items: { type: object, properties: { search_id: { type: string }, filter_set_masked: { $ref: "#/components/schemas/FilterSet" }, at: { type: string, format: date-time } } } } } } }
+        "403": { description: Access denied (no content) }
+  /api/v1/admin/projects/{p}/identifiers:
+    get:
+      summary: List Identifier_Mapping rows
+      parameters: [ { name: p, in: path, required: true, schema: { type: string } } ]
+      responses:
+        "200": { description: Identifiers, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Identifier" } } } } }
+        "403": { description: Denied }
+    post:
+      summary: Create an Identifier_Mapping row
+      parameters: [ { name: p, in: path, required: true, schema: { type: string } } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Identifier" } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Identifier" } } } }
+        "403": { description: Denied }
+        "422": { description: invalid_input, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/admin/projects/{p}/identifiers/{id}:
+    patch:
+      summary: Update an Identifier_Mapping row
+      parameters:
+        - { name: p, in: path, required: true, schema: { type: string } }
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { label: { type: string }, loki_label: { type: string }, value_format: { type: string } } } } }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/Identifier" } } } }
+        "403": { description: Denied }
+        "404": { description: not_found }
+        "422": { description: invalid_input, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/audit:
     get: { summary: Audit_Log (pm, system_architect), responses: { "200": { description: Entries }, "403": { description: Denied } } }
 components:
@@ -71,6 +133,57 @@ components:
       type: object
       required: [username, password]
       properties: { username: { type: string }, password: { type: string } }
+    FilterSet:
+      type: object
+      description: Shared Filter_Set (contract B). identifiers is a list so one search can carry several values.
+      properties:
+        time:
+          type: object
+          properties:
+            kind: { type: string, enum: [exact, approximate, vague, none] }
+            at: { type: string, format: date-time }
+            expression: { type: string }
+            from: { type: string, format: date-time, description: Optional explicit window start (backend-tolerated). }
+            to: { type: string, format: date-time, description: Optional explicit window end (backend-tolerated). }
+        environment: { type: string }
+        identifiers:
+          type: array
+          items: { type: object, properties: { type: { type: string }, value: { type: string } } }
+        feature: { type: string, nullable: true }
+        error_code: { type: string, nullable: true }
+    SearchRequest:
+      type: object
+      required: [environment, mode, filter_set, confirmed]
+      properties:
+        environment: { type: string }
+        mode: { type: string, enum: [manual, natural_language], description: Provenance label only; NL translation is Wave 5. }
+        filter_set: { $ref: "#/components/schemas/FilterSet" }
+        confirmed: { type: boolean }
+    SearchResult:
+      type: object
+      properties:
+        search_id: { type: string }
+        window_wib:
+          type: object
+          properties: { from: { type: string, format: date-time }, to: { type: string, format: date-time } }
+        sources:
+          type: array
+          items: { type: object, properties: { name: { type: string }, ok: { type: boolean }, message: { type: string, nullable: true } } }
+        lines:
+          type: array
+          items: { type: object, properties: { ts: { type: string, format: date-time }, source: { type: string }, line: { type: string } } }
+        more_available: { type: boolean }
+        partial: { type: boolean }
+        nothing_found: { type: boolean }
+    Identifier:
+      type: object
+      required: [type, label, loki_label]
+      properties:
+        id: { type: string }
+        type: { type: string }
+        label: { type: string }
+        loki_label: { type: string }
+        value_format: { type: string, description: Optional regular expression the value must match. }
     Session:
       type: object
       required: [user, projects, csrf_token, admin]
