@@ -130,3 +130,12 @@
 
 ### Update (A-182): Wave 1 CLOSED 2026-12-09
 - Four sign-offs in wave1-closeout.md (Albert Rafer, Michael Christian, Bimas Nugraha, Yosia Alvin). tasks A.1, A.2, B.1, B.2 marked done (laptop scope, v1.1). Next: Wave 2 (Loki spike and manual filters). Questions to answer first: aidlc-docs/construction/wave2-questions.md (W2-01 to W2-12). Do not start Wave 2 work before W2-01 to W2-03 are answered.
+
+### Update (A-184 to A-188, N-040): Wave 2 questions answered (2026-12-16)
+- V-01 and read-only approval answered. Four follow-ups in wave2-questions.md section E. Wave 2 can open once W2-13 (Loki address) is answered; Group D (frontend) does not depend on it. Due date 17 Dec 2026.
+
+### Update (A-189, N-041): Wave 2 follow-ups reviewed (2026-12-16)
+- Loki is reached through Grafana's data source proxy (needs decision W2-17 and design.md amendment). Group D can start; Group C spike waits on W2-17 and W2-18. See wave2-questions.md section F.
+
+### Update (A-190, A-191, N-042): Wave 2 transport decided (2026-12-16)
+- design.md 1.0c: Loki through Grafana's data source proxy with a Viewer service-account token per Environment. Wave 2 can open. Spike C.1 needs the UAT token from DevOps (W2-20).

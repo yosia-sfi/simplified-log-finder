@@ -101,7 +101,7 @@ flowchart LR
     API --> MT
 ```
 
-Grafana stays in front of the same Loki for engineers. The Finder does not call Grafana in the MVP (Req 31.3, 31.4).
+Grafana stays in front of the same Loki for engineers. The Finder calls no Grafana function except, in the laptop phase, the **data source proxy path to Loki** with a read-only service account (v1.0c, W2-17); it uses no dashboards, no deeplinks, no Grafana MCP server and no Assistant (Req 31.3, 31.4).
 
 ### Package responsibilities
 
@@ -485,8 +485,8 @@ sequenceDiagram
 
 | System | Used for | Not used for |
 |---|---|---|
-| Loki (self-hosted, one per Project) | `query_range` with templates; `labels` / `label values` for binding setup and spike checks; `/ready` for health | Writes, rules, deletes, configuration changes |
-| Grafana (self-hosted) | Nothing in the MVP; engineers keep using it as today | Proxy for queries, deeplinks (Req 31.4), Assistant (X-003) |
+| Loki (self-hosted, one per Project Environment; reached through Grafana's data source proxy in the laptop phase, v1.0c) | `query_range` with templates; `labels` / `label values` for binding setup and spike checks; `/ready` for health | Writes, rules, deletes, configuration changes |
+| Grafana (self-hosted) | Only the data source proxy path to Loki (v1.0c); engineers keep using it as today | Dashboards, deeplinks (Req 31.4), Assistant (X-003), any write |
 | Grafana MCP server | Optional discovery after V-11, only if approved (Req 31.3) | Query execution |
 | Kubernetes / k9s | Pod logs read through Loki (K-01) | Direct pod reads in the MVP |
 | Project database | Read-only parameterized templates with limits, after approval | Writes, ad-hoc SQL, schema changes |
@@ -665,6 +665,7 @@ Additional checks: a log-hygiene test that runs a search and asserts no filter v
 | 1.0 | 2026-11-26 | Approved by the user; review items D4-01..D4-07 accepted as written (D4-08 stays open as parameters) | A-116, A-117 |
 | 1.0a | day of A-151 | Wording only: H-04 stack confirmed by the Developers (no design change) | A-150, A-151 |
 | 1.0b | day of A-156 | Deployment View (DD-21), DD-10 host: for the dev and test phase the Finder runs on laptops via Docker Compose without proxy or TLS; the internal server design stays as the target before the pilot-start gate. See `tasks.md` v1.1 addendum | A-156 |
+| 1.0c | 2026-12-16 | **Loki transport (user decision W2-17 = option 1):** UAT and RC each have their own Grafana and Loki. Loki services are ClusterIP, so laptops reach Loki only through Grafana's data source proxy: Source_Binding endpoint = `https://<grafana>/api/datasources/proxy/uid/<uid>`, the connector appends `/loki/api/v1/...`, authentication type bearer with a read-only Grafana service-account token (Viewer) per Environment, held in an environment variable (name set by DevOps). The Finder still uses no other Grafana function. This replaces the sentence "the Finder does not call Grafana in the MVP"; Req 31.1 to 31.4 hold (read-only grant to the Finder's own identity, no dashboards, no deeplinks, no MCP or Assistant). Revisit before the pilot-start gate: direct Loki access from the internal server is the cleaner target. **Verified values (V-01, V-02, V-03, V-07):** Loki 3.4.2, `auth_enabled` false (no tenant header), identifiers only inside log lines, retention 168 h (7 days) on the dev Loki, RC logs present, limits: max query length 48 h, 5,000 entries per query, query timeout 5 min, 10-minute query splitting. The proposed parameters (24 h range, 500 lines, 30 s timeout) all fit. V-04 label list and RC uid are still to be collected in the spike | A-190, W2-17 |
 
 ## Stage 4 Self-check (brief §0.2)
 

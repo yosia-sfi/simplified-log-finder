@@ -852,3 +852,32 @@ N-012 closed: requirements.md status line updated to Approved 2026-11-25.
 ## Entry: Progress deck and UI mockup page updated (side quests, A-149)
 **User Input**: (same request as the previous entry)
 **AI Response**: `output-docs/Simplified_Log_Finder_Construction_Progress_DRAFT.pptx`: filled slides 1, 3 to 12 with Wave 1 facts (4 of 15 tasks, CI run #11, 31 of 32 first-run manual cases, 23 contract and browser tests, 57 Go tests, gates table, draft experience slide). Left as placeholders: corrections and re-prompts, requirement gaps raised in Construction, rework, human effort, confidence (N-028), BA, architect and DevOps examples, demo date. Fixed a broken "·" character and the footer. Checked slides by exporting images. Backup: `..._before_wave1_update.pptx`. `output-docs/Simplified_Log_Finder_UI_Mockup_and_Flows_DRAFT.html`: added tab 6 "How we build it (AI-DLC)": Inception stages, the Construction cycle, where decisions live, nine test layers, PactFlow and Playwright explained, the TC-27 story, CI pipeline, the N-037 change from start to finish, working agreements, status board, first-day checklist, glossary. Opened in a browser: tab switching works, no script errors. Backup: `..._before_process_tab.html`. These are side quests and do not change specs, decisions, gates or tasks.
+
+## Entry: Wave 2 mandatory questions answered
+**User Input**: "mandatory questions have been answered. Please check." (answers written in `wave2-questions.md` by the user)
+**AI Response**: Read all 12 answers and the pasted Helm values. Recorded them and added section E to `wave2-questions.md` with what is settled and four follow-ups (W2-13 to W2-16). Updated the due date (17 Dec 2026) in the `tasks.md` gate table for V-01, read-only access approval and V-07.
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-184 | 2026-12-16 | V-01 answered: Loki 3.4.2, auth_enabled false (no tenant header), no authentication, laptops reach UAT and RC without a VPN. RK-002 (Loki without authentication) is now a verified fact; the Finder stays the only control point | W2-01, W2-02, W2-04 | DevOps, user | Recorded |
+| A-185 | 2026-12-16 | Read-only Loki access for BCAS UAT approved by Yosia Alvin, no authentication. Env var name `BCAS_STAGING_TOKEN` given but not needed if no credential is used (W2-14) | W2-03 | Yosia Alvin | Approved; W2-14 open |
+| A-186 | 2026-12-16 | V-03 identifiers only in lines; V-07 retention 7 days; RC logs present; UAT and RC are separate namespaces with separate Grafana addresses (one Source_Binding per environment) | W2-05 to W2-08 | DevOps | Recorded |
+| A-187 | 2026-12-16 | Load limit accepted (2 concurrent, 30 s). Parameters W2-P1 to W2-P6 left blank, so defaults apply: exact ±5 min, approximate ±30 min, Max_Range 24 h, cap 500, timeout 30 s, concurrency 2, WIB shown and UTC sent. All fit Loki limits (max query 48 h, 5000 entries, timeout 5 min) | W2-10, section B | Yosia Alvin | Recorded |
+| A-188 | 2026-12-16 | Group C lead Albert Rafer, Group D lead Michael Christian, QA Bimas Nugraha. Due date for the blockers 17 Dec 2026 | W2-09, W2-11, W2-12 | Yosia Alvin | Recorded |
+| N-040 | 2026-12-16 | Open follow-ups: W2-13 exact Loki address callable from a laptop (blocks spike C.1); W2-14 token or no token; W2-15 acceptance request must be within 7 days and 24 h (Nov to Dec 2026 window cannot work); W2-16 which Grafana is UAT and who from DevOps supports | AI review | AI | Open |
+
+## Entry: Wave 2 follow-up answers checked
+**User Input**: "check again please. is there any pending items?"
+**AI Response**: Read the answers to section E. W2-13 shows the reachable Loki address is Grafana's data source proxy (`/api/datasources/proxy/uid/<uid>/loki/...`), because the Loki services are ClusterIP. `design.md` (line 104 and the integration table) says the Finder does not call Grafana in the MVP, so this needs a design amendment and a decision (W2-17). Added section F to `wave2-questions.md`: W2-17 (transport decision, three options, recommendation 1), W2-18 (was the 200 without any login), W2-15 and W2-16 partly open, W2-19 (RC).
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-189 | 2026-12-16 | UAT Grafana is `grafana-bcas-dev`, RC Grafana is `grafana-bcas-rc` (confirmed). Loki address for UAT is the Grafana data source proxy path with uid `cf0lz11739b7ke` | W2-13, W2-16 | DevOps, user | Recorded |
+| N-041 | 2026-12-16 | Open: W2-17 transport decision (Grafana proxy, direct Loki, or port-forward) and the matching design.md amendment; W2-18 whether a login or token is needed; W2-15 term and expected service for the acceptance run; W2-16 DevOps supporter; W2-19 RC uid and checks | AI review | AI | Open |
+
+## Entry: Wave 2 follow-ups answered, design amended to 1.0c
+**User Input**: "is only W2-15 open now?" (after the user answered W2-17 = 1, W2-18 = "only login to grafana", W2-16 = Hadi Septian, W2-19 = "same")
+**AI Response**: Recorded the decisions. Amended `design.md` to 1.0c: Loki is reached through Grafana's data source proxy with a read-only Grafana service-account token per Environment, replacing the sentence that the Finder does not call Grafana; verified Loki values added to the entry. Requirement 31.1 to 31.4 still hold. W2-18 means Grafana requires a login, so DevOps must create the service-account tokens.
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-190 | 2026-12-16 | Loki transport: Grafana data source proxy with a read-only service-account token per Environment (W2-17 = option 1). design.md 1.0c | User answer, recommendation accepted | Yosia Alvin | Decided |
+| A-191 | 2026-12-16 | Grafana needs a login (W2-18), so a Viewer service-account token is required. The shared username and password are not to be used by the Finder or stored in config. DevOps supports the spike: Hadi Septian (W2-16) | W2-18, W2-16 | Yosia Alvin | Decided; token to be created (W2-20) |
+| N-042 | 2026-12-16 | Open: W2-20 DevOps creates the Viewer service-account token for UAT (and later RC) and names the env var; W2-15 term and expected service for the acceptance run; W2-19 RC uid ("same" does not give the uid) | AI review | AI | Open |

@@ -190,15 +190,15 @@ TD-13 = 3: owners are accepted as proposed; due dates are decided later at task 
 | Item | Gates | Owner | Due date |
 |---|---|---|---|
 | H-04 stack confirmation | Wave 1 (U1) | Developers | Done: confirmed (A-150) |
-| V-01 Loki access path (§6 checklist) | Wave 2 (U2) | DevOps (Hadi Septian) | Set at task execution |
-| Read-only Loki access approval for BCAS UAT | Wave 2 (U2) | Yosia Alvin and DevOps | Set at task execution |
+| V-01 Loki access path (§6 checklist) | Wave 2 (U2) | DevOps (Hadi Septian) | 17 Dec 2026. Answered, see wave2-questions.md (follow-up W2-13 open) |
+| Read-only Loki access approval for BCAS UAT | Wave 2 (U2) | Yosia Alvin and DevOps | 17 Dec 2026. Answered, see wave2-questions.md (follow-up W2-13 open) |
 | V-10 masked raw-log sample | Wave 3 (U3 parser) | DevOps or a Developer | Set at task execution |
 | Inference VM (DD-10) | Wave 5 (U4) | DevOps | Set at task execution |
 | V-06 pod logs in Loki; V-08 database engine and tables | Wave 5 (U5) | DevOps, Developers | Set at task execution |
 | DB limits approval (D-03) | Wave 5 (U5 database source) | DevOps, Hadi Septian | Set at task execution |
 | 3-month chat export and ping count (MET-01) | Pilot start | PM, BA | Set at task execution |
 | Audit retention (OI-05) | Pilot start | PM, compliance | Set at task execution |
-| Loki retention (V-07) | Wave 2 (U2) | DevOps | Set at task execution |
+| Loki retention (V-07) | Wave 2 (U2) | DevOps | 17 Dec 2026. Answered, see wave2-questions.md (follow-up W2-13 open) |
 
 Other carried items without a gate: per-search time target (N-02, set in K.1), MET-04 gaps (OI-06), masking partial pattern (PM, DD-13), proposal values in `design.md` Parameters.
 
