@@ -1,6 +1,6 @@
 # Wave 2 questions: U2 Loki spike and manual filters
 
-Status: **Blockers W2-01 to W2-12 answered. Second review 2026-12-16 : the Loki address turned out to be Grafana's data source proxy, which needs one decision (W2-17) and one clarification (W2-18) before the spike C.1 can start. Group D (frontend) can start now.**
+Status: **Wave 2 gates closed 2026-12-17 (V-01 answered, read-only access approved, transport decided). Wave 2 is open. Remaining items in section J do not block the start.**
 Source: `tasks.md` (Wave 2, Open Decisions and Gates), `_decisions-design.md` verification checklist V-01 to V-07, `stage2-actors-constraints-assumptions.md` section 6.
 How to answer: write in the **Answer** column or send the answer to the AI; the AI records it in `audit.md`. **Never paste a token, password or real customer value.** Name the environment variable or secret instead.
 
@@ -245,3 +245,58 @@ Settled: W2-17 = option 1 (design.md 1.0c written), W2-18 = Grafana needs a logi
 | **W2-20** | Please create a **Viewer service account in the UAT Grafana** (grafana-bcas-dev) with a token, and tell Albert the token **through a safe channel, not in this file**. Name for the variable on each laptop: `BCAS_UAT_GRAFANA_TOKEN` (RC later: `BCAS_RC_GRAFANA_TOKEN`). Please do not use the shared username and password for the Finder. Confirm the account can read the Loki data source and nothing else | Spike C.1 | DevOps (Hadi Septian) | |
 | W2-15 | Still open: business term for "Transfer" and the service you expect, for the acceptance run | Acceptance, not start | Bimas, BA | |
 | W2-19 | "same" does not give the RC data source uid. Needed before the RC binding is enabled | RC enablement | DevOps | |
+
+### Section H: proposal to use Loki directly, no token and no network limit (2026-12-17)
+You said Loki and Grafana are already reachable publicly and asked whether the Finder can use option 2 of W2-17 with no token and no network restriction. **On hold:** W2-20 (token) waits for the answers below. The decision W2-17 and `design.md` 1.0c are unchanged until you confirm.
+| ID | Question | Why it matters | Who | Answer |
+|---|---|---|---|---|
+| **W2-21** | **Is there a public address for Loki itself** (not Grafana's)? So far only Grafana's address is known, and the Loki services are ClusterIP. If yes: what is it for UAT, and does `<address>/loki/api/v1/labels` return 200 from a laptop with nothing added? | Option 2 calls Loki's own address. Without one, the only route is Grafana's proxy, which needs a login (W2-18) | DevOps (Hadi) | |
+| **W2-22** | On that same address, is **writing** blocked? Run the empty push check below. `204` means anyone on the internet can add or fake log lines. `401`, `403` or `404` means writing is blocked. Are delete requests blocked too? | The Finder only reads, but with no authentication nothing stops other people from writing. Requirement 31.1 asks for read-only access | DevOps (Hadi) | |
+| **W2-23** | Please confirm in writing that you accept the risk of a **public Loki with no authentication and no network limit** for UAT and RC during the laptop phase, with UAT and RC data synthetic (C-04). Or choose to restrict it by network before the pilot | This replaces the compensating control assumed in decision G-04 (network-limited) and risk RK-002 | Yosia Alvin | |
+
+Check for W2-22 (an empty push writes nothing). Replace `<address>` with the Loki address:
+```powershell
+curl.exe -s -o NUL -w "push: %{http_code}
+" -X POST -H "Content-Type: application/json" -d "{\"streams\":[]}" <address>/loki/api/v1/push
+```
+
+### Section I: the Loki addresses you gave, and what I could check (2026-12-17)
+| Address | What I found |
+|---|---|
+| UAT: `http://loki-gateway.ces-monitoring.svc.cluster.local` | A cluster-internal name. It does **not resolve** from this laptop, and would not from any laptop or server outside the cluster |
+| RC: `http://k8s-xipmonit-lokigate-...elb.ap-southeast-3.amazonaws.com:80` | Resolves to **private addresses** (10.31.x.x), so it is an internal load balancer, not on the public internet. No answer from this laptop (timeout, HTTP 000), which means this laptop has no route to it. Plain HTTP, no TLS |
+**I could not verify "no authentication" from here.** Only a laptop on your network can. Please run [loki-access-check.ps1](loki-access-check.ps1) from a team laptop against the RC address and paste the output below. It sends no credentials, reads label names, and sends one empty push that writes nothing.
+
+| ID | Question | Who | Answer |
+|---|---|---|---|
+| **W2-21 (updated)** | RC: run `.\loki-access-check.ps1 -BaseUrl "http://<RC address>" -Name RC` and paste the output | Albert Rafer or Hadi |== Loki check, 2026-12-17 10:31 ==
+DNS k8s-xipmonit-lokigate-f15aa25df9-933bd03bfb66fe18.elb.ap-southeast-3.amazonaws.com: 10.31.41.175, 10.31.42.166, 10.31.41.122
+GET /ready                                 HTTP 000
+GET /loki/api/v1/labels                    HTTP 000
+GET /loki/api/v1/status/buildinfo          HTTP 000
+POST empty push (writes nothing)           HTTP 000
+GET /loki/api/v1/delete (list only)        HTTP 000
+
+How to read it:
+ labels 200 with names        -> reading works with no login
+ labels 401 or 403            -> a login or token is needed
+ push 204                     -> ANYONE reaching this address can write fake log lines (tell DevOps)
+ push 401, 403, 404, 405      -> writing is blocked
+ delete 200 with a list       -> the delete API is reachable (tell DevOps)
+ HTTP 000                     -> no route from this machine (timeout), not a Loki answer |
+| **W2-24 (new)** | **UAT has no address that a laptop or the internal server can reach** (only a cluster-internal name). Choose: (a) DevOps gives UAT an internal load balancer like the RC one (cleanest, no token); (b) we keep Grafana's data source proxy for UAT only, with the token (W2-20); (c) the Finder runs inside the cluster (not in this phase) | You, DevOps |b |
+| W2-23 (reworded) | Do you accept, for the laptop phase, a Loki with **no authentication reachable from the private network** (RC) and, for UAT, whichever choice you make in W2-24? | Yosia Alvin |Yes |
+
+### Section J: result of your answers (2026-12-17)
+| Answer | Result |
+|---|---|
+| W2-21: the RC check from a team laptop timed out on every call (HTTP 000) | Laptops have no route to the RC Loki address. RC is reached the same way as UAT: through its Grafana (design 1.0d) |
+| W2-24 = (b) | UAT uses Grafana's data source proxy with a token. **W2-20 is no longer on hold** |
+| W2-23 = yes | Risk RK-002 accepted for the laptop phase (Loki without authentication on the private network). Revisit at the pilot-start gate |
+
+Remaining items (none blocks the start of Wave 2):
+| ID | What | Blocks | Who | Answer |
+|---|---|---|---|---|
+| **W2-20** | Viewer service-account token in the UAT Grafana, sent to Albert through a safe channel. Variable `BCAS_UAT_GRAFANA_TOKEN`. One token per person with an expiry (30 to 90 days) is preferred | Only the live Loki calls in spike C.1 | Hadi Septian | |
+| W2-19 | RC Grafana data source uid, and an RC token (`BCAS_RC_GRAFANA_TOKEN`) | RC binding only | Hadi Septian | |
+| W2-15 | Business term for "Transfer" and the expected service; QA makes one UAT transfer within 7 days before the acceptance run | Wave 2 acceptance only | Bimas, BA | |

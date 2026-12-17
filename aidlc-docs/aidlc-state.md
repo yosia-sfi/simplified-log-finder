@@ -62,7 +62,7 @@
 - [ ] Construction (not started; unblocked by the gate; Wave 1 (U1) starts when the Developers confirm the stack, H-04; no application code written during Inception)
 
 ## Current Status
-**Phase**: Construction. Wave 1 (U1) closed 9 Dec 2026; Wave 2 (U2) waiting for its gates
+**Phase**: Construction. Wave 1 (U1) closed 9 Dec 2026; Wave 2 (U2) OPEN since 2026-12-17
 **Status**: Human Review Gate approved 2026-11-26 (A-144). All five stages approved. Next: confirm the stack with the Developers (H-04), then run Wave 1 (U1) per `tasks.md`. Open gates: V-01 Loki access (before Wave 2), V-10 masked log sample (before Wave 3), D-03, retention values; human effort and confidence not yet recorded (N-028)
 **Last Updated**: 2026-11-26 (gate approved)
 
@@ -139,3 +139,9 @@
 
 ### Update (A-190, A-191, N-042): Wave 2 transport decided (2026-12-16)
 - design.md 1.0c: Loki through Grafana's data source proxy with a Viewer service-account token per Environment. Wave 2 can open. Spike C.1 needs the UAT token from DevOps (W2-20).
+
+### Update (A-192 to A-194): Wave 2 OPEN (2026-12-17)
+- Gates closed: V-01, read-only access approval, V-07. Transport: Grafana data source proxy with a Viewer token per Environment for UAT and RC (design 1.0d). RK-002 accepted for the laptop phase. Group C lead Albert Rafer (backend/), Group D lead Michael Christian (frontend/), DevOps Hadi Septian, QA Bimas Nugraha. Open, not blocking the start: W2-20 UAT token (blocks only live Loki calls), W2-19 RC uid and token, W2-15 acceptance request.
+
+### Update (A-195, A-196): Wave 2 parallel plan approved (2026-12-17)
+- Plan: aidlc-docs/construction/wave2-parallel-plan.md (two laptops, or one laptop with worktrees, section 8). On branches, logs go to wave2-log-group-c.md and wave2-log-group-d.md; audit.md and aidlc-state.md are updated on main only.

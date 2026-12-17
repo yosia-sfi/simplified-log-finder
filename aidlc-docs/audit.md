@@ -881,3 +881,45 @@ N-012 closed: requirements.md status line updated to Approved 2026-11-25.
 | A-190 | 2026-12-16 | Loki transport: Grafana data source proxy with a read-only service-account token per Environment (W2-17 = option 1). design.md 1.0c | User answer, recommendation accepted | Yosia Alvin | Decided |
 | A-191 | 2026-12-16 | Grafana needs a login (W2-18), so a Viewer service-account token is required. The shared username and password are not to be used by the Finder or stored in config. DevOps supports the spike: Hadi Septian (W2-16) | W2-18, W2-16 | Yosia Alvin | Decided; token to be created (W2-20) |
 | N-042 | 2026-12-16 | Open: W2-20 DevOps creates the Viewer service-account token for UAT (and later RC) and names the env var; W2-15 term and expected service for the acceptance run; W2-19 RC uid ("same" does not give the uid) | AI review | AI | Open |
+
+## Entry: Question about the Grafana token (W2-20)
+**User Input**: "for W2-20, it this application will be shared publicly later on, how can the token be setup in all public laptop? can we do it without tokenazation?"
+**AI Response**: Explained that the token is a server-side secret and never goes to end users' browsers or laptops; in the laptop phase only the few machines that run their own Finder copy need it. Listed the ways to avoid a token (direct Loki access restricted by network, which is design option 2 of W2-17; anonymous Grafana access, which is not recommended; shared username and password, which is worse) and recommended keeping W2-17 = 1 for the laptop phase with one token per person, and direct Loki access as the pilot target. No decision changed. Waiting for the user's answer on whether to keep option 1.
+
+## Entry: Proposal to use Loki directly without token or network limit
+**User Input**: "currently the loki and grafana is already accessible publicly. can it just override to option 2 (but even no need internal network specific)?"
+**AI Response**: Explained that option 2 needs Loki's own address, which is not known yet (only Grafana's address, and Grafana needs a login per W2-18; the Loki services are ClusterIP). Technically possible if Loki has a reachable address and answers 200 without credentials. Risks named: it removes the network limit assumed in G-04 and RK-002, anyone can read all UAT and RC logs, and without authentication nothing prevents writes or fake log lines unless the gateway blocks them, so requirement 31.1 (read-only access to a Service_Identity) cannot be met as written. Added W2-21 to W2-23 to `wave2-questions.md` section H and put W2-20 (token) on hold. No decision changed.
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| N-043 | 2026-12-17 | Open: W2-21 Loki's own public address; W2-22 is writing and deletion blocked on it; W2-23 written risk acceptance for a public unauthenticated Loki in the laptop phase. W2-20 on hold | User proposal | AI | Open |
+
+## Entry: Loki addresses received, verification attempt
+**User Input**: "here's the loki URL: UAT: http://loki-gateway.ces-monitoring.svc.cluster.local RC: http://k8s-xipmonit-lokigate-...elb.ap-southeast-3.amazonaws.com:80 should be no authen, can you verify and is there any changes needed in our design?"
+**AI Response**: Ran read-only checks from this laptop on the two addresses the user supplied. UAT name does not resolve (cluster-internal DNS). RC resolves to private 10.31.x.x addresses (internal load balancer) and every call timed out, so this laptop has no route; authentication could not be verified from here. Wrote `aidlc-docs/construction/loki-access-check.ps1` for a team laptop. Added section I to `wave2-questions.md` (W2-21 updated, W2-24 new, W2-23 reworded). design.md not changed yet; changes needed are listed in the reply.
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| N-044 | 2026-12-17 | Open: RC authentication and write exposure unverified (needs a team laptop); UAT has no reachable address (W2-24). Corrects the earlier assumption that Loki is public: both addresses are private | AI check | AI | Open |
+
+## Entry: Wave 2 opened
+**User Input**: "already answered, please check if need other things before we can go work on wave 2" (answers: W2-21 RC check output from a team laptop, all HTTP 000; W2-24 = b; W2-23 = Yes)
+**AI Response**: Read the answers. The RC Loki address has no route from a team laptop, so both Environments use Grafana's data source proxy. Amended design.md to 1.0d (verification result and risk acceptance). Closed the Wave 2 gates in tasks.md and opened Wave 2 in the state file. Remaining items are listed in wave2-questions.md section J; none blocks the start.
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-192 | 2026-12-17 | Wave 2 gates closed: V-01 answered, read-only access for UAT approved (A-185), V-07 retention 7 days. Transport for UAT and RC: Grafana data source proxy with a Viewer token per Environment (design 1.0c and 1.0d) | W2-21, W2-24 = b | Yosia Alvin | Closed |
+| A-193 | 2026-12-17 | RK-002 accepted for the laptop phase: Loki has no authentication of its own and is reachable from the private network; synthetic data (C-04). Revisit at the pilot-start gate | W2-23 = Yes | Yosia Alvin | Accepted |
+| A-194 | 2026-12-17 | Wave 2 (U2) OPEN. Group D (frontend) and the non-Loki parts of Group C start now. Live Loki calls in spike C.1 wait for the UAT token (W2-20) | tasks.md Wave 2 dependencies met | Yosia Alvin | Open |
+
+## Entry: Parallel plan for Wave 2 on two laptops
+**User Input**: "i'm planning to do the BE and FE in separate laptop, but at same time, then later on push & merge whoever done first. can you give idea whether it can be done now? and how should they start in their own laptops?"
+**AI Response**: Wrote `aidlc-docs/construction/wave2-parallel-plan.md` (proposal): file ownership per group, per-group log files instead of audit.md on branches, one branch per group with an early draft PR, a contract step 0 (both) and a small backend step 1 PR with a fake connector so either branch can merge first afterwards, laptop setup commands, work order for Group C and Group D, and the token handling.
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| N-045 | 2026-12-17 | Proposed (user to confirm): per-group log files during Wave 2; contract agreed before coding; backend skeleton PR merged first so merge order is free afterwards; `docker-compose.yml` needs one line to pass `BCAS_UAT_GRAFANA_TOKEN` (owned by Group D); open point for the groups: data source for the RQ-05 E2E | AI proposal | AI | Proposed |
+
+## Entry: Parallel plan approved, single-laptop contingency added
+**User Input**: "approved, but for contigency plan, please make sure also if turns out need to be executed from 1 laptop only, can still be done."
+**AI Response**: Marked `wave2-parallel-plan.md` approved. Added a push-at-end-of-day rule so a dropped laptop can be taken over from GitHub, and section 8 (one laptop): two git worktrees keep both branches side by side (commands tested on this repo with git 2.56, then removed), copying `finder.env` per folder, separate Compose project name and ports for a second stack, cross-folder contract check with `FINDER_PACT_FILE`, work order for one person, a one-branch fallback, and how to switch modes mid-wave.
+| ID | Date | Decision | Rationale / source | Who decided | Status |
+|---|---|---|---|---|---|
+| A-195 | 2026-12-17 | Wave 2 parallel plan approved, including per-group log files on branches and the contract-first step 0 and backend skeleton step 1 (closes N-045) | User approval | Yosia Alvin | Approved |
+| A-196 | 2026-12-17 | Contingency: Wave 2 can run on one laptop with two worktrees and the same branches and logs; push each branch at the end of every working day in two-laptop mode | User request | Yosia Alvin | Approved |
