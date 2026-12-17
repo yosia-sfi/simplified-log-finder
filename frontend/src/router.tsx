@@ -12,6 +12,7 @@ import { Users } from "./pages/Users";
 import { Grants } from "./pages/Grants";
 import { AuditPage } from "./pages/Audit";
 import { Bindings } from "./pages/Bindings";
+import { Identifiers } from "./pages/Identifiers";
 import { api, setCsrf } from "./lib/session";
 import { ApiError } from "./lib/api";
 
@@ -44,11 +45,12 @@ const homeRoute = createRoute({ getParentRoute: () => appRoute, path: "/", compo
 const usersRoute = createRoute({ getParentRoute: () => appRoute, path: "/admin/users", component: Users });
 const grantsRoute = createRoute({ getParentRoute: () => appRoute, path: "/admin/grants", component: Grants });
 const bindingsRoute = createRoute({ getParentRoute: () => appRoute, path: "/admin/bindings", component: Bindings });
+const identifiersRoute = createRoute({ getParentRoute: () => appRoute, path: "/admin/identifiers", component: Identifiers });
 const auditRoute = createRoute({ getParentRoute: () => appRoute, path: "/audit", component: AuditPage });
 
 const routeTree = rootRoute.addChildren([
   signInRoute,
-  appRoute.addChildren([homeRoute, usersRoute, grantsRoute, bindingsRoute, auditRoute]),
+  appRoute.addChildren([homeRoute, usersRoute, grantsRoute, bindingsRoute, identifiersRoute, auditRoute]),
 ]);
 
 export const router = createRouter({ routeTree });

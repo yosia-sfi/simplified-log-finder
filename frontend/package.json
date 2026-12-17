@@ -9,7 +9,8 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "test:pact": "vitest run src/pact",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:mocked": "npm run test:pact && playwright test -c playwright.mocked.config.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.59.0",

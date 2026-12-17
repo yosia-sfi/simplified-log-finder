@@ -7,5 +7,8 @@ export default defineConfig({
     environment: "node",
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
     testTimeout: 30000,
+    // The Pact test files all write the one pact file finder-frontend-finder-backend.json. Running the
+    // files one after the other keeps two workers from merging into it at the same time.
+    fileParallelism: false,
   },
 });

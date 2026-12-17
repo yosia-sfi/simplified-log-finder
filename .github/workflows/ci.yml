@@ -52,6 +52,17 @@ jobs:
         with:
           name: pacts
           path: frontend/pacts/*.json
+      - name: Browser tests against a backend mocked from the pact (Wave 2, RQ-05)
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test -c playwright.mocked.config.ts
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-mocked-report
+          path: |
+            frontend/playwright-report-mocked
+            frontend/e2e-results-mocked
 
   e2e:
     # Browser tests (Playwright) against the real stack: finder + PostgreSQL from deploy/docker-compose.yml.

@@ -8,7 +8,9 @@ export type SessionInfo = {
   projects: ProjectView[];
   csrf_token: string;
   // Which admin links to show. A convenience only: the server checks the role on every call.
-  admin: { access: boolean; audit: boolean };
+  // `identifiers` (Identifier_Mapping screen) is optional until Group C adds it (Wave 2 contract, F-10);
+  // it is not pinned in the pact, so an older backend simply hides the link.
+  admin: { access: boolean; audit: boolean; identifiers?: boolean };
 };
 export type AdminUser = { id: string; username: string; disabled: boolean };
 export type GrantKind = "membership" | "unmask";
@@ -42,11 +44,58 @@ export type BindingPatch = Partial<
   Pick<Binding, "endpoint" | "auth_type" | "secret_ref" | "selectors" | "limits" | "approved_by_devops" | "approved_by_lead" | "enabled">
 >;
 
+// Wave 2: manual search (design.md API Contract; aidlc-docs/construction/wave2-contract-step0.md).
+// All times are WIB ISO-8601 strings with the +07:00 offset (Req 8).
+export type TimeKind = "exact" | "approximate" | "vague" | "none";
+export type TimeFilter = {
+  kind: TimeKind;
+  at?: string; // the time the user typed (exact, approximate, vague)
+  from?: string; // a resolved window; when from and to are present they ARE the window
+  to?: string;
+  expression?: string;
+};
+export type IdentifierFilter = { type: string; value: string };
+export type FilterSet = {
+  time: TimeFilter;
+  identifiers: IdentifierFilter[];
+  feature?: string | null; // shape pending W2-25 (dictionary entry); not pinned in the pact
+  error_code?: string | null;
+};
+export type FilterWarning = { field: string; message: string };
+export type Window = { from: string; to: string };
+export type SourceStatus = { name: string; ok: boolean; message?: string | null };
+export type SearchLine = { ts: string; source: string; line: string; matched_value?: string };
+export type SearchRequest = {
+  environment: string;
+  mode: "manual";
+  filter_set: FilterSet;
+  confirmed: boolean;
+};
+export type SearchResult = {
+  search_id: string;
+  window_wib: Window;
+  sources: SourceStatus[];
+  lines: SearchLine[];
+  more_available: boolean;
+  partial: boolean;
+  nothing_found: boolean;
+};
+export type IdentifierMapping = {
+  id: string;
+  type: string;
+  label: string;
+  loki_label: string;
+  value_format: string;
+};
+export type NewIdentifierMapping = Omit<IdentifierMapping, "id">;
+export type IdentifierPatch = Partial<Pick<IdentifierMapping, "label" | "loki_label" | "value_format">>;
+
 export class ApiError extends Error {
   constructor(
     public status: number,
     public code: string,
     message: string,
+    public details?: Record<string, unknown>,
   ) {
     super(message);
   }
@@ -72,7 +121,7 @@ export function createApi(baseUrl = "", getCsrf: () => string | undefined = () =
     const json = text ? JSON.parse(text) : undefined;
     if (!res.ok) {
       const e = json?.error;
-      throw new ApiError(res.status, e?.code ?? "error", e?.message ?? res.statusText);
+      throw new ApiError(res.status, e?.code ?? "error", e?.message ?? res.statusText, e?.details);
     }
     return json as T;
   }
@@ -110,6 +159,24 @@ export function createApi(baseUrl = "", getCsrf: () => string | undefined = () =
       call<Binding>(
         "PATCH",
         `/api/v1/admin/projects/${encodeURIComponent(project)}/bindings/${encodeURIComponent(id)}`,
+        p,
+      ),
+    validateFilters: (project: string, filter_set: FilterSet) =>
+      call<{ filter_set: FilterSet; warnings: FilterWarning[] }>(
+        "POST",
+        `/api/v1/projects/${encodeURIComponent(project)}/filters/validate`,
+        { filter_set },
+      ),
+    search: (project: string, req: SearchRequest) =>
+      call<SearchResult>("POST", `/api/v1/projects/${encodeURIComponent(project)}/searches`, req),
+    listIdentifiers: (project: string) =>
+      call<IdentifierMapping[]>("GET", `/api/v1/admin/projects/${encodeURIComponent(project)}/identifiers`),
+    createIdentifier: (project: string, b: NewIdentifierMapping) =>
+      call<IdentifierMapping>("POST", `/api/v1/admin/projects/${encodeURIComponent(project)}/identifiers`, b),
+    patchIdentifier: (project: string, id: string, p: IdentifierPatch) =>
+      call<IdentifierMapping>(
+        "PATCH",
+        `/api/v1/admin/projects/${encodeURIComponent(project)}/identifiers/${encodeURIComponent(id)}`,
         p,
       ),
   };
