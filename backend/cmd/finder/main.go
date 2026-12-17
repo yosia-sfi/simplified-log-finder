@@ -238,10 +238,22 @@ func serve(ctx context.Context, log *slog.Logger) error {
 	// The real Loki connector arrives in Step 2. On the laptop phase FINDER_FAKE_SOURCE=1 wires a
 	// fake Source with dummy lines; otherwise the search endpoint reports the Source as not
 	// available (a clear error, never a crash).
-	var searchConn connector.Connector
+	var searchSvc *query.Service
 	if os.Getenv("FINDER_FAKE_SOURCE") == "1" {
-		searchConn = connector.NewFake()
+		searchSvc = query.NewService(connector.NewFake(), query.DefaultCap)
 		log.Info("search source", "fake", true)
+	} else {
+		// The real Loki connector is built from the enabled Source_Binding of each search. One
+		// connector per binding is kept, so the concurrency limit is shared by all searches.
+		pool := connector.NewLokiPool()
+		searchSvc = query.NewServiceWithFactory(func(b query.SourceBinding, p query.Params) (connector.Connector, error) {
+			l, err := pool.Get(connector.LokiConfig{Endpoint: b.Endpoint, AuthType: b.AuthType, SecretRef: b.SecretRef,
+				Timeout: p.LokiTimeout, Concurrency: p.LokiConcurrency, Direction: p.LokiDirection})
+			if err != nil {
+				return nil, err
+			}
+			return l, nil
+		}, query.DefaultCap)
 	}
 
 	deps := api.Deps{
@@ -252,7 +264,7 @@ func serve(ctx context.Context, log *slog.Logger) error {
 		Audit:             auditLog,
 		Bindings:          api.NewBindingService(binding.NewPGStore(pool), auditLog),
 		Identifiers:       api.NewIdentifierService(identifier.NewPGStore(pool), auditLog),
-		Search:            query.NewService(searchConn, query.DefaultCap),
+		Search:            searchSvc,
 		History:           query.NewPGHistory(pool),
 		Params:            api.NewConfigParams(config.NewPGStore(pool)),
 		ArgonParams:       ap,

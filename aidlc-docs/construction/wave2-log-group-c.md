@@ -186,3 +186,47 @@ Details in `.agents/tasks/wave2-step2-verification.md`.
 connector + the C.1 spike are Steps 3-4; parsing/masking (P-b, P-c) are Wave 3.
 
 ---
+
+## C-0006 — Contract fixes: provider-verify green (36/36)
+**Timestamp**: 2026-12-18
+**User Input**: "this is now albert taking over. please fix the issue and continue the rest of wave 2."
+**AI action**: On local branch `wave2-backend` (from `origin/main` 711ce25) fixed the 11 failing contract
+interactions plus the validate-environment bug.
+- Verifier (`pact_test.go`): supports the `regex` matcher; new provider states `a business admin is signed in`,
+  `an identifier cif exists in Project bcas`, `two searches are already running`.
+- `POST filters/validate`: optional top-level `environment`. If named, membership of it is required; with
+  `filter_set.environment` the two must agree (else 422 `invalid_filter`). If absent, membership of any
+  Environment of the Project is enough (denial audited `access.denied`). **No frontend change needed.**
+- `409 confirmation_required` now carries `details.window_wib {from,to}` and `assumed_date` (false in manual
+  mode). A vague time without a full RFC3339 `at` returns 422 `window_required`.
+- Session `admin.identifiers` = business_admin of any Project (F-10).
+- `openapi/finder.yaml` updated by hand (no YAML parser available; to be checked in CI).
+**Verification**: build, vet, `go test ./... -count=1` green; contract replay pass=36 fail=0.
+**Decision**: Validate behaviour needs Michael's confirmation (contract unchanged for the frontend).
+
+---
+
+## C-0007 — Real Loki connector and wiring (C.1 code part)
+**Timestamp**: 2026-12-18
+**AI action**: `internal/connector/loki.go`, `secret.go`: read-only GET `query_range`, keeps the Grafana proxy
+path prefix, bearer or basic auth, secret read per call from the env var or file named by `secret_ref`,
+timeout, concurrency limit (`ErrBusy` when full), no redirects (mapped to `ErrSourceAuth`), fixed error text
+(never the query, address or secret), lines returned oldest first, `LokiPool` shares one connector per binding.
+`query.NewServiceWithFactory` builds the connector from the enabled Source_Binding (`Endpoint`, `AuthType`,
+`SecretRef`). Failures become a partial result naming the failed Source, never "nothing found".
+`main.go` uses the fake when `FINDER_FAKE_SOURCE=1`, otherwise `LokiPool`.
+**Still TO BE CONFIRMED in the spike**: multi-value query form (`|~` vs one query per value), `loki_direction`.
+**Verification**: connector unit tests against `httptest`; full backend tests green.
+
+---
+
+## C-0008 — Spike helper `cmd/lokispike` (C.1 live part, waiting for the token)
+**Timestamp**: 2026-12-18
+**AI action**: Added `backend/cmd/lokispike`: read-only; checks build info (V-02), label names and label values
+(V-03/V-04) and optionally a line COUNT for a CIF in a window. Never prints the token, log lines or the full
+address. Token comes from the env var named by `-token-env`.
+**Blocked**: UAT Grafana token (W2-20, Hadi). RC needs W2-19 as well.
+**Run (Albert, after the token arrives)**:
+`$env:BCAS_UAT_GRAFANA_TOKEN='<token>'; go run ./cmd/lokispike -base https://grafana-bcas-dev.soluix.ai/api/datasources/proxy/uid/cf0lz11739b7ke -token-env BCAS_UAT_GRAFANA_TOKEN -label app`
+
+---

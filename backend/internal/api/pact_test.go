@@ -37,6 +37,9 @@ const aliceID = "2f1c8a52-0000-4000-8000-000000000001"
 // bindingExampleID stands for a Source_Binding id in the pact. The verifier swaps it for the real id.
 const bindingExampleID = "6f5b1c0e-0000-4000-8000-0000000000b1"
 
+// identifierExampleID stands for an Identifier_Mapping id in the pact. The verifier swaps it for the real id.
+const identifierExampleID = "7a2d9e11-0000-4000-8000-0000000000c1"
+
 // pactWorld is the usual test environment plus the Wave 1 Source_Binding service and the Wave 2
 // services (identifiers, search with a fake connector, in-memory history), so those endpoints are
 // mounted. Provider states shape fake through its exported fields.
@@ -45,6 +48,7 @@ type pactWorld struct {
 	bindings *binding.Service
 	fake     *connector.Fake
 	history  *query.MemHistory
+	idents   *identifier.Service
 }
 
 func newPactWorld(t *testing.T) pactWorld { return newPactWorldLog(t, &bytes.Buffer{}) }
@@ -57,13 +61,14 @@ func newPactWorldLog(t *testing.T, logOut io.Writer) pactWorld {
 	bs := NewBindingService(binding.NewMemStore("bcas|uat"), al)
 	fake := &connector.Fake{}
 	hist := query.NewMemHistory()
+	ids := NewIdentifierService(identifier.NewMemStore(), al)
 	s := New(logging.New(logOut, slog.LevelDebug), nil)
 	s.Mount(Deps{Users: w, Sessions: access.NewSessions(w.sessions, w, 30*time.Minute), Grants: w,
 		GrantAdmin: w, Audit: al, Bindings: bs,
-		Identifiers: NewIdentifierService(identifier.NewMemStore(), al),
+		Identifiers: ids,
 		Search:      query.NewService(fake, query.DefaultCap), History: hist,
 		ArgonParams: fastArgon, CookieSecure: true})
-	return pactWorld{env{w, s, al}, bs, fake, hist}
+	return pactWorld{env{w, s, al}, bs, fake, hist, ids}
 }
 
 // fakeLines builds n placeholder lines for the fake Source in a provider state.
@@ -119,6 +124,7 @@ type pactInteraction struct {
 				Matchers []struct {
 					Match string `json:"match"`
 					Min   *int   `json:"min"`
+					Regex string `json:"regex"`
 				} `json:"matchers"`
 			} `json:"body"`
 		} `json:"matchingRules"`
@@ -227,6 +233,21 @@ func givenState(t *testing.T, pw pactWorld, state string, cur *client) *client {
 	case "the search window is larger than Max_Range":
 		// The request body carries an explicit time.from/time.to span beyond MaxWindowHours.
 		return cur
+	case "a business admin is signed in":
+		// Identifier_Mapping is business configuration: the business_admin role on bcas (N-013).
+		e.w.proj[addRoot()+"|bcas|business_admin"] = true
+		return signedIn("root", "root-password-123")
+	case "an identifier cif exists in Project bcas":
+		_, err := pw.idents.Create(context.Background(), "pact", "bcas", identifier.Identifier{
+			Type: "cif", Label: "CIF", LokiLabel: "customer_id", ValueFormat: `^\d{10}$`})
+		if err != nil {
+			t.Fatalf("state %q: %v", state, err)
+		}
+		return cur
+	case "two searches are already running":
+		// The concurrency limit is used up: the Source answers busy, which maps to 429 source_busy.
+		pw.fake.Lines, pw.fake.MoreAvailable, pw.fake.Err = nil, false, connector.ErrBusy
+		return cur
 	default:
 		t.Fatalf("provider state %q has no setup in pact_test.go; add one", state)
 	}
@@ -247,6 +268,13 @@ func verifyInteraction(t *testing.T, in pactInteraction) {
 			t.Fatalf("the interaction names a Source_Binding but no provider state created one")
 		}
 		path = strings.ReplaceAll(path, bindingExampleID, list[0].ID)
+	}
+	if strings.Contains(path, identifierExampleID) {
+		list, _ := pw.idents.List(context.Background(), "bcas")
+		if len(list) == 0 {
+			t.Fatalf("the interaction names an Identifier_Mapping but no provider state created one")
+		}
+		path = strings.ReplaceAll(path, identifierExampleID, list[0].ID)
 	}
 
 	var body []byte
@@ -289,12 +317,21 @@ func verifyInteraction(t *testing.T, in pactInteraction) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatalf("response is not JSON: %v: %s", err, rec.Body)
 	}
-	rules := map[string]*int{} // path -> min (nil when no min)
+	rules := map[string]bodyRule{}
 	for p, r := range in.Response.MatchingRules.Body {
 		for _, m := range r.Matchers {
-			if m.Match == "type" || m.Match == "integer" {
-				rules[p] = m.Min
+			br := rules[p]
+			switch m.Match {
+			case "type", "integer":
+				br.typed, br.min = true, m.Min
+			case "regex":
+				re, err := regexp.Compile(m.Regex)
+				if err != nil {
+					t.Fatalf("matching rule at %s has an invalid regex %q: %v", p, m.Regex, err)
+				}
+				br.re = re
 			}
+			rules[p] = br
 		}
 	}
 	for _, msg := range matchBody("$", want, got, rules) {
@@ -304,12 +341,28 @@ func verifyInteraction(t *testing.T, in pactInteraction) {
 
 var indexRe = regexp.MustCompile(`\[\d+\]`)
 
+// bodyRule is the matching rule for one body path: a "type" or "integer" rule (with an optional array
+// minimum) or a "regex" rule (the value must be a string matching the pattern).
+type bodyRule struct {
+	typed bool
+	min   *int
+	re    *regexp.Regexp
+}
+
 // matchBody compares want and got. A path with a "type" rule only has to match in kind; an array with
 // such a rule must satisfy its minimum and every element must look like the first example. Other values
 // must be equal. Extra keys in the response are allowed, as in Pact.
-func matchBody(path string, want, got any, rules map[string]*int) []string {
+func matchBody(path string, want, got any, rules map[string]bodyRule) []string {
 	rulePath := indexRe.ReplaceAllString(path, "[*]")
-	min, typed := rules[rulePath]
+	rule := rules[rulePath]
+	min, typed := rule.min, rule.typed
+	if rule.re != nil {
+		s, isString := got.(string)
+		if !isString || !rule.re.MatchString(s) {
+			return []string{fmt.Sprintf("%s: want a value matching %s, got %v", path, rule.re, got)}
+		}
+		return nil
+	}
 	if wa, ok := want.([]any); ok {
 		ga, ok := got.([]any)
 		if !ok {

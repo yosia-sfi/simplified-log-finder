@@ -30,7 +30,8 @@ func errDetails(c echo.Context, status int, code, msg string, details map[string
 }
 
 type validateReq struct {
-	FilterSet json.RawMessage `json:"filter_set"`
+	Environment string          `json:"environment"` // optional: validation never touches a Source
+	FilterSet   json.RawMessage `json:"filter_set"`
 }
 
 // validateFilters validates a manual Filter_Set without touching a Source (contract A1).
@@ -46,10 +47,26 @@ func (d Deps) validateFilters(c echo.Context) error {
 		return errDetails(c, http.StatusUnprocessableEntity, "invalid_filter", "filter_set is not a valid object.",
 			map[string]any{"field": "filter_set", "expected": "a Filter_Set object"})
 	}
-	if ok, err := d.authorize(c, access.ActSearch, p, fs.Environment); err != nil || !ok {
-		if err != nil {
-			return err
-		}
+	// The Environment is optional on validate because it never touches a Source. When one is named,
+	// at the top level or inside filter_set, the two must agree and the caller needs membership of
+	// it. When none is named, membership of any Environment of the Project is enough. The frontend
+	// sends the Filter_Set alone (contract A1), so validate must not demand an Environment (N-047).
+	env, ferr := reconcileEnv(req.Environment, fs.Environment)
+	if ferr != nil {
+		return errDetails(c, http.StatusUnprocessableEntity, "invalid_filter", ferr.Message,
+			map[string]any{"field": ferr.Field, "expected": ferr.Expected})
+	}
+	var allowed bool
+	var aerr error
+	if env != "" {
+		allowed, aerr = d.authorize(c, access.ActSearch, p, env)
+	} else {
+		allowed, aerr = d.authorizeAnyEnvironment(c, p, "filters.validate")
+	}
+	if aerr != nil {
+		return aerr
+	}
+	if !allowed {
 		return denied(c)
 	}
 	if problems := query.ValidateFilterSet(fs); len(problems) > 0 {
@@ -159,7 +176,7 @@ func (d Deps) runSearch(c echo.Context) error {
 	params := d.paramsFor(ctx, p)
 	w, maxHours, err := query.Resolve(fs, req.Confirmed, time.Now(), params)
 	if err != nil {
-		return d.searchResolveError(c, p, err, maxHours)
+		return d.searchResolveError(c, p, err, maxHours, fs, params)
 	}
 
 	b := d.bindingFor(ctx, p, env)
@@ -250,14 +267,14 @@ func (d Deps) bindingFor(ctx context.Context, project, env string) query.SourceB
 			if len(b.Selectors) > 0 {
 				_ = json.Unmarshal(b.Selectors, &sel)
 			}
-			return query.SourceBinding{Selectors: sel}
+			return query.SourceBinding{Selectors: sel, Endpoint: b.Endpoint, AuthType: b.AuthType, SecretRef: b.SecretRef}
 		}
 	}
 	return query.SourceBinding{}
 }
 
 // searchResolveError maps a window resolution failure to its HTTP error (contract A2).
-func (d Deps) searchResolveError(c echo.Context, p string, err error, maxHours int) error {
+func (d Deps) searchResolveError(c echo.Context, p string, err error, maxHours int, fs query.FilterSet, params query.Params) error {
 	switch {
 	case errors.Is(err, query.ErrMissingFilters):
 		hist, _ := d.History.List(c.Request().Context(), sess(c).UserID, p)
@@ -268,7 +285,14 @@ func (d Deps) searchResolveError(c echo.Context, p string, err error, maxHours i
 		return errDetails(c, http.StatusUnprocessableEntity, "missing_filters",
 			"Add an identifier or a time window to search.", map[string]any{"history": offer})
 	case errors.Is(err, query.ErrConfirmNeeded):
-		return errJSON(c, http.StatusConflict, "confirmation_required", "The time is vague. Please confirm the window before searching.")
+		details := map[string]any{}
+		if prop, ok := query.ProposeWindow(fs, params); ok {
+			from, to := prop.Window.WIB()
+			details["window_wib"] = map[string]any{"from": from, "to": to}
+			details["assumed_date"] = prop.AssumedDate
+		}
+		return errDetails(c, http.StatusConflict, "confirmation_required",
+			"The time is vague. Please confirm the window before searching.", details)
 	case errors.Is(err, query.ErrWindowRequired):
 		return errJSON(c, http.StatusUnprocessableEntity, "window_required", "A time window is required.")
 	case errors.Is(err, query.ErrWindowTooLarge):

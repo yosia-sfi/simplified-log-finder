@@ -127,8 +127,9 @@ type sessionResp struct {
 // adminView tells the browser which admin links to show. It is a convenience only: every admin
 // endpoint still authorizes the request itself (default deny).
 type adminView struct {
-	Access bool `json:"access"` // access_admin on any Project
-	Audit  bool `json:"audit"`  // global pm or system_architect
+	Access      bool `json:"access"`      // access_admin on any Project
+	Audit       bool `json:"audit"`       // global pm or system_architect
+	Identifiers bool `json:"identifiers"` // business_admin on any Project: Identifier_Mapping screen
 }
 
 type userResp struct {
@@ -187,6 +188,9 @@ func (d Deps) writeSession(c echo.Context, id, username, csrf string) error {
 	ctx := c.Request().Context()
 	var adm adminView
 	if adm.Access, err = d.Grants.HasAnyProjectRole(ctx, id, "access_admin"); err != nil {
+		return err
+	}
+	if adm.Identifiers, err = d.Grants.HasAnyProjectRole(ctx, id, "business_admin"); err != nil {
 		return err
 	}
 	pm, err := d.Grants.HasGlobalRole(ctx, id, "pm")
