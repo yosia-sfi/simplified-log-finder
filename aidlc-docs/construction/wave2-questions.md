@@ -243,7 +243,7 @@ Settled: W2-17 = option 1 (design.md 1.0c written), W2-18 = Grafana needs a logi
 | ID | Question | Blocks | Who | Answer |
 |---|---|---|---|---|
 | **W2-20** | Please create a **Viewer service account in the UAT Grafana** (grafana-bcas-dev) with a token, and tell Albert the token **through a safe channel, not in this file**. Name for the variable on each laptop: `BCAS_UAT_GRAFANA_TOKEN` (RC later: `BCAS_RC_GRAFANA_TOKEN`). Please do not use the shared username and password for the Finder. Confirm the account can read the Loki data source and nothing else | Spike C.1 | DevOps (Hadi Septian) | |
-| W2-15 | Still open: business term for "Transfer" and the service you expect, for the acceptance run | Acceptance, not start | Bimas, BA | |
+| W2-15 | Still open: business term for "Transfer" and the service you expect, for the acceptance run | Acceptance, not start | Bimas, BA |Transfer H2H, ces-middleware |
 | W2-19 | "same" does not give the RC data source uid. Needed before the RC binding is enabled | RC enablement | DevOps | |
 
 ### Section H: proposal to use Loki directly, no token and no network limit (2026-12-17)
@@ -299,4 +299,14 @@ Remaining items (none blocks the start of Wave 2):
 |---|---|---|---|---|
 | **W2-20** | Viewer service-account token in the UAT Grafana, sent to Albert through a safe channel. Variable `BCAS_UAT_GRAFANA_TOKEN`. One token per person with an expiry (30 to 90 days) is preferred | Only the live Loki calls in spike C.1 | Hadi Septian | |
 | W2-19 | RC Grafana data source uid, and an RC token (`BCAS_RC_GRAFANA_TOKEN`) | RC binding only | Hadi Septian | |
-| W2-15 | Business term for "Transfer" and the expected service; QA makes one UAT transfer within 7 days before the acceptance run | Wave 2 acceptance only | Bimas, BA | |
+| W2-15 | Business term for "Transfer" and the expected service; QA makes one UAT transfer within 7 days before the acceptance run | Wave 2 acceptance only | Bimas, BA | Transfer H2H, ces-middleware (answered in section G, 2026-12-17). Date, time in WIB and test CIF still to be noted by QA on the day of the run |
+
+### Section K: after the W2-15 answer (2026-12-17)
+Recorded: term "Transfer H2H", expected service `ces-middleware`.
+
+**Gap found.** The Wave 2 acceptance (`tasks.md` U2) searches the RQ-05 request by time, identifier **and feature**. A feature chip holds a dictionary entry ID (`design.md` Filter_Set table: "must exist in the Project dictionary"). But the dictionary (API, "unconfirmed" state, screens) is built in Wave 3 (E.1, F.1). In Wave 2 there is no place to store "Transfer H2H → ces-middleware", so the feature part of the acceptance cannot pass as written.
+
+| ID | Question | Why it matters | Who | Answer |
+|---|---|---|---|---|
+| **W2-25** | How does Wave 2 handle the feature filter? (1) **Recommended:** Wave 2 adds one seeded BCAS dictionary entry ("Transfer H2H" → `ces-middleware`, state "unconfirmed") through a migration or config, read-only. No dictionary API or screen until Wave 3. Small backend addition for Group C; D.1 shows the chip with "unconfirmed mapping" (Req 14.3). Needs a `tasks.md` addendum. (2) In Wave 2 a feature is typed as free text and becomes a message-text chip (Req 14.4). No new scope, but the search then looks for the words "Transfer H2H" inside log lines and will likely find nothing. (3) Remove the feature from the Wave 2 acceptance: time, CIF and Environment only. The feature is accepted in Wave 3 (E.1 step 0 reruns RQ-05 anyway). Needs a change to the U2 acceptance text. (4) Other | Without a decision the U2 acceptance cannot pass, and Step 0 cannot fix the `features[]` shape | Yosia Alvin, with Albert Rafer and Michael Christian | |
+| W2-26 | Two small checks on the W2-15 answer: (a) what does "H2H" stand for (host-to-host?), and which synonyms do testers type (for example "transfer h2h", "host to host")? (b) Is `ces-middleware` the `kubernetes_container_name` label, the `project_module` payload field, or both? | (a) Synonyms go into the dictionary entry. (b) Decides whether the mapping is a label selector (fast) or a line filter (slower) | Bimas with the BA; (b) can be checked in Grafana Explore or during spike C.1 | |
