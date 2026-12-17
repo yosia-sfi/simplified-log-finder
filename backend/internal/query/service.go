@@ -43,9 +43,22 @@ type Outcome struct {
 // phase when FINDER_FAKE_SOURCE is not set; the search then reports the Source as not available
 // rather than crashing (D3). The real Loki connector swaps in at Step 3 with no handler change.
 type Service struct {
-	conn connector.Connector
-	cap  int
-	reg  *Registry
+	conn    connector.Connector
+	factory SourceFactory
+	cap     int
+	reg     *Registry
+}
+
+// SourceFactory builds the connector for one enabled Source_Binding. The real Loki connector is
+// built this way, so the address, login type and secret name come from the binding and the limits
+// from the Project parameters. A factory is used only when no fixed connector is wired.
+type SourceFactory func(b SourceBinding, p Params) (connector.Connector, error)
+
+// NewServiceWithFactory builds a Service that creates its connector from the enabled Source_Binding.
+func NewServiceWithFactory(f SourceFactory, cap int) *Service {
+	s := NewService(nil, cap)
+	s.factory = f
+	return s
 }
 
 // NewService builds a Service. cap is the fallback Result_Cap used when a request carries no Params
@@ -59,16 +72,37 @@ func NewService(c connector.Connector, cap int) *Service {
 
 func msg(s string) *string { return &s }
 
+// failedSource is the partial result for a Source that could not answer: it is named, it is not
+// reported as "nothing found" (Req 14.3), and the text is fixed so it never carries a query,
+// an address or a credential.
+func failedSource(name, message string) Outcome {
+	return Outcome{
+		Sources: []Source{{Name: name, OK: false, Message: msg(message)}},
+		Lines:   []Line{},
+		Partial: true,
+	}
+}
+
 // Search renders the Filter_Set into a bounded, binding-guarded query and runs it against the
 // Source, assembling the Outcome. Window maths has already happened in Resolve. The renderer
 // injects the binding's selectors and escapes every user value, and the binding guard refuses a
 // query missing a selector (Req 4.2-4.3, property P-f); that refusal returns ErrBindingGuard.
 func (s *Service) Search(ctx context.Context, w Window, fs FilterSet, b SourceBinding, p Params) (Outcome, error) {
 	name := "loki"
-	if s.conn != nil {
-		name = s.conn.Kind()
+	conn := s.conn
+	if conn == nil && s.factory != nil && b.Endpoint != "" {
+		c, err := s.factory(b, p)
+		if err != nil {
+			// A binding that cannot be turned into a connector (bad address, unsupported login
+			// type) is reported as a failed Source, not a crash. The error text is not shown.
+			return failedSource(name, "The log source is not set up correctly. Ask DevOps."), nil
+		}
+		conn = c
 	}
-	if s.conn == nil {
+	if conn != nil {
+		name = conn.Kind()
+	}
+	if conn == nil {
 		return Outcome{
 			Sources: []Source{{Name: name, OK: false, Message: msg("The log source is not available in this environment.")}},
 			Lines:   []Line{},
@@ -87,7 +121,7 @@ func (s *Service) Search(ctx context.Context, w Window, fs FilterSet, b SourceBi
 		return Outcome{}, err
 	}
 
-	res, err := s.conn.Query(ctx, connector.Query{
+	res, err := conn.Query(ctx, connector.Query{
 		Environment: fs.Environment,
 		From:        w.From,
 		To:          w.To,
@@ -105,8 +139,18 @@ func (s *Service) Search(ctx context.Context, w Window, fs FilterSet, b SourceBi
 				Lines:   []Line{},
 				Partial: true,
 			}, nil
-		default:
+		case errors.Is(err, context.Canceled):
 			return Outcome{}, err
+		case errors.Is(err, connector.ErrSourceAuth):
+			return failedSource(name, "The log source did not accept the Finder's credentials. Ask DevOps."), nil
+		case errors.Is(err, connector.ErrSourceQuery):
+			return failedSource(name, "The log source rejected the query."), nil
+		case errors.Is(err, connector.ErrSourceUnavailable):
+			return failedSource(name, "The log source is unavailable."), nil
+		default:
+			// Anything else (for example a secret that is not set) is shown as a failed Source with
+			// fixed text. The error itself can name a secret or an address and is not passed on.
+			return failedSource(name, "The log source could not be used. Ask DevOps."), nil
 		}
 	}
 

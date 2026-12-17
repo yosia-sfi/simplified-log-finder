@@ -58,7 +58,7 @@ paths:
       parameters: [ { name: p, in: path, required: true, schema: { type: string } } ]
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, required: [filter_set], properties: { filter_set: { $ref: "#/components/schemas/FilterSet" } } } } }
+        content: { application/json: { schema: { type: object, required: [filter_set], properties: { filter_set: { $ref: "#/components/schemas/FilterSet" }, environment: { type: string, description: "Optional. Validation never touches a Source. When omitted, membership of any Environment of the Project is enough; when given (here or inside filter_set) the two must agree and the caller needs membership of it." } } } } }
       responses:
         "200": { description: Validated, content: { application/json: { schema: { type: object, properties: { filter_set: { $ref: "#/components/schemas/FilterSet" }, warnings: { type: array, items: { type: object, properties: { field: { type: string }, message: { type: string } } } } } } } } }
         "403": { description: Access denied (no content) }
@@ -73,7 +73,7 @@ paths:
       responses:
         "200": { description: Search result, content: { application/json: { schema: { $ref: "#/components/schemas/SearchResult" } } } }
         "403": { description: Access denied (no content) }
-        "409": { description: confirmation_required (vague time not confirmed) }
+        "409": { description: "confirmation_required (vague time not confirmed). error.details carries window_wib {from, to} (the window to confirm, WIB with +07:00) and assumed_date (boolean).", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "422": { description: window_required / window_too_large / missing_filters / invalid_filter, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "429": { description: source_busy }
   /api/v1/projects/{p}/searches/history:
@@ -194,7 +194,8 @@ components:
         admin:
           description: Which admin screens the account may open. Only for showing or hiding menu links; every endpoint still checks the role itself.
           type: object
-          required: [access, audit]
+          required: [access, audit, identifiers]
           properties:
             access: { type: boolean, description: "access_admin on any Project: Accounts, Access, Sources" }
             audit: { type: boolean, description: "global pm or system_architect: Audit" }
+            identifiers: { type: boolean, description: "business_admin on any Project: Identifier_Mapping" }

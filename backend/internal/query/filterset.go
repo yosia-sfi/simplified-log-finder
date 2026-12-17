@@ -92,6 +92,10 @@ func Resolve(fs FilterSet, confirmed bool, now time.Time, p Params) (Window, int
 		return boundedWindow(fs.Time.At, p.ApproxWindow, maxRange, maxHours)
 	case "vague":
 		if !confirmed {
+			// The proposal needs a full date-time in time.at; without one there is nothing to confirm.
+			if _, ok := ProposeWindow(fs, p); !ok {
+				return Window{}, 0, ErrWindowRequired
+			}
 			return Window{}, 0, ErrConfirmNeeded
 		}
 		return boundedWindow(fs.Time.At, p.ApproxWindow, maxRange, maxHours)

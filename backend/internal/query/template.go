@@ -14,6 +14,11 @@ import (
 // rendered query that is missing one of them (Req 4.3).
 type SourceBinding struct {
 	Selectors map[string]string
+	// How to reach the Source, from the enabled Source_Binding. The secret is only a name (an
+	// environment variable or a secret file), never a value (DD-20).
+	Endpoint  string
+	AuthType  string
+	SecretRef string
 }
 
 // RenderedQuery is the output of a template: the stream-selector labels (echoed to the connector)

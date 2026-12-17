@@ -145,3 +145,6 @@
 
 ### Update (A-195, A-196): Wave 2 parallel plan approved (2026-12-17)
 - Plan: aidlc-docs/construction/wave2-parallel-plan.md (two laptops, or one laptop with worktrees, section 8). On branches, logs go to wave2-log-group-c.md and wave2-log-group-d.md; audit.md and aidlc-state.md are updated on main only.
+
+### Update (N-047): Wave 2 status (2026-12-17)
+- Backend steps 0 to 2 and frontend D.1 merged. Contract replay 25 of 36. Spike C.1 and the real connector wait for the UAT token (W2-20). Full list: aidlc-docs/construction/wave2-remaining.md.
