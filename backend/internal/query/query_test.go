@@ -37,7 +37,7 @@ func TestResolveWindow(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			_, _, err := Resolve(tc.fs, tc.confirmed, now)
+			_, _, err := Resolve(tc.fs, tc.confirmed, now, DefaultParams())
 			if !errors.Is(err, tc.wantErr) {
 				t.Fatalf("err = %v, want %v", err, tc.wantErr)
 			}
@@ -48,19 +48,19 @@ func TestResolveWindow(t *testing.T) {
 func TestResolveExplicitOversizedRange(t *testing.T) {
 	f := FilterSet{Environment: "uat", Time: TimeSpec{
 		Kind: "exact", From: "2026-11-20T00:00:00+07:00", To: "2026-11-23T00:00:00+07:00"}}
-	_, maxHours, err := Resolve(f, false, now)
+	_, maxHours, err := Resolve(f, false, now, DefaultParams())
 	if !errors.Is(err, ErrWindowTooLarge) || maxHours != MaxWindowHours {
 		t.Fatalf("err = %v, maxHours = %d", err, maxHours)
 	}
 	// A small explicit range is accepted.
 	f.Time.To = "2026-11-20T02:00:00+07:00"
-	if _, _, err := Resolve(f, false, now); err != nil {
+	if _, _, err := Resolve(f, false, now, DefaultParams()); err != nil {
 		t.Fatalf("small range: %v", err)
 	}
 }
 
 func TestWindowWIB(t *testing.T) {
-	w, _, err := Resolve(fs("exact", "2026-11-20T15:00:33+07:00"), false, now)
+	w, _, err := Resolve(fs("exact", "2026-11-20T15:00:33+07:00"), false, now, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +72,7 @@ func TestWindowWIB(t *testing.T) {
 
 func TestSearchReadsLinesFromConnector(t *testing.T) {
 	svc := NewService(&connector.Fake{Lines: []connector.Line{{Raw: "a"}, {Raw: "b"}, {Raw: "c"}}}, DefaultCap)
-	out, err := svc.Search(context.Background(), Window{From: now, To: now.Add(time.Minute)}, FilterSet{Environment: "uat"})
+	out, err := svc.Search(context.Background(), Window{From: now, To: now.Add(time.Minute)}, FilterSet{Environment: "uat"}, SourceBinding{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestSearchReadsLinesFromConnector(t *testing.T) {
 
 func TestSearchNothingFound(t *testing.T) {
 	svc := NewService(&connector.Fake{}, DefaultCap)
-	out, _ := svc.Search(context.Background(), Window{}, FilterSet{})
+	out, _ := svc.Search(context.Background(), Window{}, FilterSet{}, SourceBinding{}, DefaultParams())
 	if !out.NothingFound || len(out.Lines) != 0 {
 		t.Fatalf("out = %+v", out)
 	}
@@ -94,7 +94,9 @@ func TestSearchNothingFound(t *testing.T) {
 
 func TestSearchCapTrimsAndFlagsMore(t *testing.T) {
 	svc := NewService(&connector.Fake{Lines: []connector.Line{{Raw: "a"}, {Raw: "b"}, {Raw: "c"}}}, 2)
-	out, _ := svc.Search(context.Background(), Window{}, FilterSet{})
+	capParams := DefaultParams()
+	capParams.ResultCap = 2
+	out, _ := svc.Search(context.Background(), Window{}, FilterSet{}, SourceBinding{}, capParams)
 	if len(out.Lines) != 2 || !out.MoreAvailable {
 		t.Fatalf("out = %+v", out)
 	}
@@ -102,7 +104,7 @@ func TestSearchCapTrimsAndFlagsMore(t *testing.T) {
 
 func TestSearchTimeoutIsPartial(t *testing.T) {
 	svc := NewService(&connector.Fake{Err: connector.ErrTimeout}, DefaultCap)
-	out, err := svc.Search(context.Background(), Window{}, FilterSet{})
+	out, err := svc.Search(context.Background(), Window{}, FilterSet{}, SourceBinding{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,14 +115,14 @@ func TestSearchTimeoutIsPartial(t *testing.T) {
 
 func TestSearchBusyIsError(t *testing.T) {
 	svc := NewService(&connector.Fake{Err: connector.ErrBusy}, DefaultCap)
-	if _, err := svc.Search(context.Background(), Window{}, FilterSet{}); !errors.Is(err, ErrSourceBusy) {
+	if _, err := svc.Search(context.Background(), Window{}, FilterSet{}, SourceBinding{}, DefaultParams()); !errors.Is(err, ErrSourceBusy) {
 		t.Fatalf("err = %v, want ErrSourceBusy", err)
 	}
 }
 
 func TestSearchNilConnectorReportsUnavailable(t *testing.T) {
 	svc := NewService(nil, DefaultCap)
-	out, err := svc.Search(context.Background(), Window{}, FilterSet{})
+	out, err := svc.Search(context.Background(), Window{}, FilterSet{}, SourceBinding{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}

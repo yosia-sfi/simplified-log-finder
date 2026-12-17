@@ -1,9 +1,12 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/labstack/echo/v4"
@@ -54,6 +57,17 @@ func (d Deps) validateFilters(c echo.Context) error {
 		return errDetails(c, http.StatusUnprocessableEntity, "invalid_filter", pr.Message,
 			map[string]any{"field": pr.Field, "expected": pr.Expected})
 	}
+	// Validate identifier values against the Project vocabulary and each type's value_format. This
+	// is the same validator the search path and the future NL path use (property P-d). It is only
+	// applied once a Project has configured Identifier_Mapping types, so onboarding order does not
+	// change the contract for Projects with none yet.
+	if vocab := d.vocabulary(c.Request().Context(), p); !vocab.Empty() {
+		if problems := query.ValidateIdentifiers(fs, vocab); len(problems) > 0 {
+			pr := problems[0]
+			return errDetails(c, http.StatusUnprocessableEntity, "invalid_filter", pr.Message,
+				map[string]any{"field": pr.Field, "expected": pr.Expected})
+		}
+	}
 	return c.JSON(http.StatusOK, map[string]any{
 		"filter_set": req.FilterSet,
 		"warnings":   query.Warnings(fs),
@@ -96,16 +110,34 @@ type searchResp struct {
 
 var wibZone = time.FixedZone("WIB", 7*3600)
 
-// runSearch runs a confirmed search (contract A2). Step 1 does minimal validation and reads lines
-// from the injected connector through the query service; real window maths and Loki arrive in Step 2.
+// runSearch runs a confirmed search (contract A2). It reconciles the environment, validates the
+// Filter_Set, resolves the Time_Window, renders a binding-guarded query and runs it against the
+// (fake for now) connector, then assembles the response and records the search to history.
 func (d Deps) runSearch(c echo.Context) error {
+	ctx := c.Request().Context()
 	p := c.Param("p")
 	var req searchReq
 	if err := c.Bind(&req); err != nil {
 		return errJSON(c, http.StatusUnprocessableEntity, "invalid_filter", "Request body is not valid.")
 	}
-	// Access first, so a denial leaks nothing about filters or windows (Req 3.4).
-	if ok, err := d.authorize(c, access.ActSearch, p, req.Environment); err != nil || !ok {
+	var fs query.FilterSet
+	if len(req.FilterSet) == 0 || json.Unmarshal(req.FilterSet, &fs) != nil {
+		return errDetails(c, http.StatusUnprocessableEntity, "invalid_filter", "filter_set is not a valid object.",
+			map[string]any{"field": "filter_set", "expected": "a Filter_Set object"})
+	}
+	// Environment reconciliation (Step 2 decision 1, closing Step 1 review finding #1): the
+	// request environment and filter_set.environment must name the same Environment. The request is
+	// authorized and the Source queried against that single value, so there is no cross-environment
+	// gap between the authorized Environment and the queried one.
+	env, ferr := reconcileEnv(req.Environment, fs.Environment)
+	if ferr != nil {
+		return errDetails(c, http.StatusUnprocessableEntity, "invalid_filter", ferr.Message,
+			map[string]any{"field": ferr.Field, "expected": ferr.Expected})
+	}
+	req.Environment, fs.Environment = env, env
+
+	// Access first on the queried Environment, so a denial leaks nothing about filters or windows (Req 3.4).
+	if ok, err := d.authorize(c, access.ActSearch, p, env); err != nil || !ok {
 		if err != nil {
 			return err
 		}
@@ -115,37 +147,113 @@ func (d Deps) runSearch(c echo.Context) error {
 		return errDetails(c, http.StatusUnprocessableEntity, "invalid_filter", "mode must be manual or natural_language.",
 			map[string]any{"field": "mode", "expected": "manual|natural_language"})
 	}
-	var fs query.FilterSet
-	if len(req.FilterSet) == 0 || json.Unmarshal(req.FilterSet, &fs) != nil {
-		return errDetails(c, http.StatusUnprocessableEntity, "invalid_filter", "filter_set is not a valid object.",
-			map[string]any{"field": "filter_set", "expected": "a Filter_Set object"})
-	}
-	if req.Environment == "" {
-		req.Environment = fs.Environment
+	// Validate identifier values against the Project vocabulary (same validator as validate / NL, P-d).
+	if vocab := d.vocabulary(ctx, p); !vocab.Empty() {
+		if problems := query.ValidateIdentifiers(fs, vocab); len(problems) > 0 {
+			pr := problems[0]
+			return errDetails(c, http.StatusUnprocessableEntity, "invalid_filter", pr.Message,
+				map[string]any{"field": pr.Field, "expected": pr.Expected})
+		}
 	}
 
-	w, maxHours, err := query.Resolve(fs, req.Confirmed, time.Now())
+	params := d.paramsFor(ctx, p)
+	w, maxHours, err := query.Resolve(fs, req.Confirmed, time.Now(), params)
 	if err != nil {
 		return d.searchResolveError(c, p, err, maxHours)
 	}
 
-	out, err := d.Search.Search(c.Request().Context(), w, fs)
+	b := d.bindingFor(ctx, p, env)
+	out, err := d.Search.Search(ctx, w, fs, b, params)
 	if err != nil {
 		if errors.Is(err, query.ErrSourceBusy) {
 			return errJSON(c, http.StatusTooManyRequests, "source_busy", "Too many searches at once. Please try again shortly.")
 		}
+		if errors.Is(err, query.ErrBindingGuard) {
+			// The query is missing the binding's selectors: refuse and audit, never run it (Req 4.3).
+			d.record(ctx, audit.Event{Actor: sess(c).UserID, Action: "search.binding_guard_refused",
+				Project: p, Environment: env, Detail: map[string]any{"reason": "missing binding selectors"}})
+			return errJSON(c, http.StatusInternalServerError, "source_error", "The search could not be run.")
+		}
 		return err
 	}
 
-	rec, err := d.History.Add(c.Request().Context(), sess(c).UserID, p, req.Environment, req.Mode, req.FilterSet)
+	rec, err := d.History.Add(ctx, sess(c).UserID, p, env, req.Mode, req.FilterSet)
 	if err != nil {
 		return err
 	}
-	d.record(c.Request().Context(), audit.Event{Actor: sess(c).UserID, Action: "search.run", Project: p, Environment: req.Environment,
+	d.record(ctx, audit.Event{Actor: sess(c).UserID, Action: "search.run", Project: p, Environment: env,
 		Detail: map[string]any{"search_id": rec.ID, "mode": req.Mode, "line_count": len(out.Lines),
 			"nothing_found": out.NothingFound, "partial": out.Partial}})
 
 	return c.JSON(http.StatusOK, buildSearchResp(rec.ID, w, out))
+}
+
+// reconcileEnv returns the single Environment to authorize and query, or a FieldError when the
+// request environment and filter_set.environment are both present and disagree (Step 2 decision 1).
+func reconcileEnv(reqEnv, fsEnv string) (string, *query.FieldError) {
+	reqEnv, fsEnv = strings.TrimSpace(reqEnv), strings.TrimSpace(fsEnv)
+	if reqEnv != "" && fsEnv != "" && reqEnv != fsEnv {
+		return "", &query.FieldError{
+			Field:    "environment",
+			Expected: "request.environment and filter_set.environment must name the same Environment",
+			Message:  fmt.Sprintf("Environment mismatch: request says %q but the filter_set says %q.", reqEnv, fsEnv),
+		}
+	}
+	if reqEnv != "" {
+		return reqEnv, nil
+	}
+	return fsEnv, nil
+}
+
+// paramsFor returns the per-Project search parameters, or the proposed defaults when no provider is
+// wired (the laptop phase or tests).
+func (d Deps) paramsFor(ctx context.Context, project string) query.Params {
+	if d.Params != nil {
+		return d.Params.ParamsFor(ctx, project)
+	}
+	return query.DefaultParams()
+}
+
+// vocabulary builds the identifier-type vocabulary from the Project's Identifier_Mapping rows. A
+// Project with no mappings yet yields an empty vocabulary, which the handlers treat as "skip
+// identifier-value validation" so onboarding order does not change the contract.
+func (d Deps) vocabulary(ctx context.Context, project string) query.Vocabulary {
+	if d.Identifiers == nil {
+		return query.NewVocabulary(nil)
+	}
+	ids, err := d.Identifiers.List(ctx, project)
+	if err != nil {
+		return query.NewVocabulary(nil)
+	}
+	ms := make([]query.Mapping, 0, len(ids))
+	for _, i := range ids {
+		ms = append(ms, query.Mapping{Type: i.Type, ValueFormat: i.ValueFormat})
+	}
+	return query.NewVocabulary(ms)
+}
+
+// bindingFor returns the enabled Loki Source_Binding's selectors for the Environment, which the
+// renderer injects into every query and the binding guard enforces (Req 4.2-4.3). When no binding
+// service is wired or no enabled Loki binding exists, the selectors are empty; the fake connector
+// ignores them in Step 2 and the real connector requires them in Step 3.
+func (d Deps) bindingFor(ctx context.Context, project, env string) query.SourceBinding {
+	if d.Bindings == nil {
+		return query.SourceBinding{}
+	}
+	list, err := d.Bindings.List(ctx, project)
+	if err != nil {
+		return query.SourceBinding{}
+	}
+	for _, b := range list {
+		if b.Enabled && b.Kind == "loki" && b.Environment == env {
+			var sel map[string]string
+			if len(b.Selectors) > 0 {
+				_ = json.Unmarshal(b.Selectors, &sel)
+			}
+			return query.SourceBinding{Selectors: sel}
+		}
+	}
+	return query.SourceBinding{}
 }
 
 // searchResolveError maps a window resolution failure to its HTTP error (contract A2).

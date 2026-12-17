@@ -24,6 +24,7 @@ import (
 	"github.com/yosia-sfi/simplified-log-finder/backend/internal/api"
 	"github.com/yosia-sfi/simplified-log-finder/backend/internal/audit"
 	"github.com/yosia-sfi/simplified-log-finder/backend/internal/binding"
+	"github.com/yosia-sfi/simplified-log-finder/backend/internal/config"
 	"github.com/yosia-sfi/simplified-log-finder/backend/internal/connector"
 	"github.com/yosia-sfi/simplified-log-finder/backend/internal/db"
 	"github.com/yosia-sfi/simplified-log-finder/backend/internal/identifier"
@@ -253,6 +254,7 @@ func serve(ctx context.Context, log *slog.Logger) error {
 		Identifiers:       api.NewIdentifierService(identifier.NewPGStore(pool), auditLog),
 		Search:            query.NewService(searchConn, query.DefaultCap),
 		History:           query.NewPGHistory(pool),
+		Params:            api.NewConfigParams(config.NewPGStore(pool)),
 		ArgonParams:       ap,
 		CookieSecure:      env("FINDER_COOKIE_SECURE", "true") != "false",
 		SigninFailureWait: failWait,

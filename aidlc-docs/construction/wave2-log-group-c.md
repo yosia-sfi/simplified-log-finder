@@ -136,3 +136,53 @@ including untouched ones; git stores LF). Details in `.agents/tasks/wave2-step1-
 Step 2 (C.2). Push/merge (PR #1) stays with the user.
 
 ---
+
+## C-0005 — Step 2 (C.2) real manual-search logic, window rules, query builder, properties
+**Timestamp**: 2026-12-17
+**User Input**: "oke jalankan" (run Step 2 of Wave 2 Group C per the approved design and decisions)
+**AI action**: Replaced the Step 1 thin handlers with the real C.2 search internals, test-first, with
+properties P-a/P-d/P-e/P-f. Still no real Loki: the fake connector stays injected (gated by
+`FINDER_FAKE_SOURCE` in main.go). The HTTP contract, response shapes and all seven Pact provider
+states are unchanged — Step 2 changed internals only.
+- **Filter_Set validator (real)** — `query.Vocabulary` + `query.ValidateIdentifiers` check each
+  identifier value against its type's `value_format` (from Identifier_Mapping) and the Project
+  vocabulary. The same function serves manual and the future NL path, so both get an identical
+  verdict (P-d). Wired into `filters/validate` and `searches`; a Project with no mappings yet skips
+  identifier-value checks so onboarding order does not change the contract.
+- **WIB<->UTC (P-a)** — `query.ToUTC`/`ToWIB`, pure, fixed +07:00 zone, no `time.Local`.
+- **Time_Window rules** — `query.Resolve` now reads per-Project params: exact → ±exact_window (5m),
+  approximate/vague-confirmed → ±approx_window (30m), vague-unconfirmed → 409, none/absent → 422
+  window_required/missing_filters, any computed window > max_range (never beyond loki_retention) →
+  422 window_too_large with `details.max_hours`. No source call without a resolved window (P-e).
+- **Query template registry + renderer (P-f)** — `query.Registry` + `lokiTemplate` inject the active
+  Source_Binding selectors into every query and escape every user value (single value → `|=`
+  escaped; several → escaped regex alternation per Req 6.2). The exact multi-value form is marked in
+  code as TO BE CONFIRMED in the C.1 Loki spike (Step 3) and is swappable via the registry.
+- **Binding guard** — `query.GuardSelectors` runs inside `Registry.Render`, so a query missing the
+  binding selectors is refused and audited (`search.binding_guard_refused`) and never runs (Req 4.3).
+- **Search orchestration** — `Service.Search` renders+guards, calls the (fake) connector with
+  `limit = result_cap + 1`, maps to lines/window_wib/sources/more_available/partial/nothing_found,
+  surfaces 429 source_busy on the concurrency signal, and keeps D5 history recording.
+- **Parameters (decision 3)** — `query.Params`/`DefaultParams`/`ParseParams` plus `api.NewConfigParams`
+  read per-Project params from `config.KindParams` (duration strings), falling back to the design
+  proposals. Wired in main.go.
+- **Finding #1 reconciled (decision 1)** — the search handler now requires
+  `request.environment == filter_set.environment` (else 422 invalid_filter naming the mismatch) and
+  authorizes membership on that single, queried Environment; the authorize-before-fallback ordering
+  (finding #3) is fixed too — an entitled user whose Environment is only inside `filter_set` is no
+  longer wrongly denied.
+
+### Property tests (test-first, `pgregory.net/rapid`, 1000 iterations each)
+P-a `TestPropertyWIBConversionRoundTripsAndShifts7h`; P-d `TestPropertyValidatorVerdictMatchesVocabulary`;
+P-e `TestPropertyNoWindowWithoutConfirmationAndWithinMaxRange`; P-f
+`TestPropertyRenderInjectsSelectorsAndEscapesValues`. P-b/P-c are Wave 3, out of scope.
+
+**Verification**: `go build ./...` ok; `go vet ./...` clean; `go test -count=1 ./...` all green
+including the seven Pact provider states; `go test ./internal/query -rapid.checks=1000` green with
+each property passing 1000 iterations; `gofmt` clean on the changed files (the repo-wide CRLF noise
+is an environment artifact). `-race` could not run (CGO disabled, no C compiler); deferred to CI.
+Details in `.agents/tasks/wave2-step2-verification.md`.
+**Decision**: Step 2 (C.2) complete. Committed to `wave2-backend` (single Step 2 commit). Real Loki
+connector + the C.1 spike are Steps 3-4; parsing/masking (P-b, P-c) are Wave 3.
+
+---

@@ -26,9 +26,10 @@ type Deps struct {
 	GrantAdmin        access.GrantAdmin
 	Audit             *audit.Log
 	Bindings          *binding.Service
-	Identifiers       *identifier.Service // Wave 2: Identifier_Mapping admin (A4)
-	Search            *query.Service      // Wave 2: search orchestration (A1, A2)
-	History           query.HistoryStore  // Wave 2: own Search_History (A3)
+	Identifiers       *identifier.Service  // Wave 2: Identifier_Mapping admin (A4)
+	Search            *query.Service       // Wave 2: search orchestration (A1, A2)
+	History           query.HistoryStore   // Wave 2: own Search_History (A3)
+	Params            query.ParamsProvider // Wave 2: per-Project search parameters; nil -> proposed defaults
 	ArgonParams       access.ArgonParams
 	CookieSecure      bool
 	SigninFailureWait time.Duration // signin_failure_delay (proposal; parameter)
